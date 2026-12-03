@@ -165,20 +165,15 @@ def sim_request():
         ("DSMR 5, reader requests with weak 4.5 V output (1 k)", 5.0, 5.0, 0.0, 4.5),
     ]
     for label, vmeter, v5out, g26, vreq in cases:
-        v3 = 3.3 if v5out > 0 else 0.0  # the CoreInk's 3V3 is on exactly when its 5V_OUT is
         net = f"""* request
 {MODELS}
 Vm vmeter 0 {vmeter}
 Vo c5vout 0 {v5out}
 D2a vmeter v5 DBAT54
 D2b c5vout v5 DBAT54
-* power-off isolation: Q13 / Q15 feed the G36 / G34 dividers only while the CoreInk's 3V3 is on
-V3 c3v3 0 {v3}
-M13 vmsw q13g vmeter PAO3401
-R35 vmeter q13g 100k
-M12 q13g c3v3 0 N2N7002
-R21 vmsw g36 100k
-R22 g36 0 68k
+* power-off isolation (option C): high-ohmic G36 / G34 dividers, no switches
+R21 vmeter g36 1Meg
+R22 g36 0 680k
 C3 v5 0 1u
 Rload_v5 v5 0 20k
 M3 metreq reqgate v5 PAO3401
@@ -194,11 +189,8 @@ R13 extreq extreqg 2.2k
 R14 extreqg 0 15k
 M5 reqgate extreqg 0 N2N7002
 D7 extreq metreq D5819
-M15 extreqsw q15g extreq PAO3401
-R36 extreq q15g 100k
-M14 q15g c3v3 0 N2N7002
-R18 extreqsw g34 47k
-R19 g34 0 68k
+R18 extreq g34 470k
+R19 g34 0 680k
 R9 metreq 0 100k
 R8 metreq j2p2 47
 * meter request input: 1 mA at 5 V
@@ -523,17 +515,17 @@ def main():
               "R14 = 20 kΩ keep EXT_REQ_G under 1.0 V up to about 60 µA (a 1N5819WS-class Schottky leaks a few µA "
               "at 25 °C, doubling about every 10 °C). Test on the prototype: no reader, pulse G26, warm D7 to about "
               "60 °C, check that TP4 (METER_REQ) drops.", "",
-              "Since December 2026 the G34 divider (R18 + R19) is fed through Q15 and is only there while the "
-              "CoreInk's 3V3 is on (power-off isolation, section 6). With the CoreInk off only R13 + R14 hold EXT_REQ "
-              "low, so R14 went from 20 kΩ to 15 kΩ: EXT_REQ_G stays under 1.0 V up to about 65 µA in both states. "
-              "Q5's gate still gets 0.87 × the reader's request.", "",
-              "| D7 leakage [µA] | CoreInk on: R13 2.2k / R14 15k, R18+R19, R36 [V] | CoreInk off: R13 2.2k / R14 15k only [V] "
-              "| before (16 Nov): R14 20k, R18+R19 always [V] | first values R13 10k / R14 100k [V] |",
-              "|---:|---:|---:|---:|---:|"]
-    for (i, v_on), (_, v_off), (_, v_prev), (_, v_old) in zip(
-            d7_leak(others=(115e3, 100e3)), d7_leak(), d7_leak(r14=20e3, others=(115e3,)),
+              "Since December 2026 the G34 divider (R18 + R19) is 10 times more high-ohmic (1.15 MΩ, power-off "
+              "isolation option C, section 6), so it hardly helps any more: R13 + R14 hold EXT_REQ low, and R14 went "
+              "from 20 kΩ to 15 kΩ: EXT_REQ_G stays under 1.0 V up to about 65 µA. Q5's gate still gets 0.87 × the "
+              "reader's request.", "",
+              "| D7 leakage [µA] | now: R13 2.2k / R14 15k, R18+R19 1.15M [V] "
+              "| before (16 Nov): R14 20k, R18+R19 115k [V] | first values R13 10k / R14 100k [V] |",
+              "|---:|---:|---:|---:|"]
+    for (i, v_now), (_, v_prev), (_, v_old) in zip(
+            d7_leak(others=(1.15e6,)), d7_leak(r14=20e3, others=(115e3,)),
             d7_leak(r13=10e3, r14=100e3, others=(115e3,))):
-        lines.append(f"| {i} | {v_on:.2f} | {v_off:.2f} | {v_prev:.2f} | {v_old:.2f} |")
+        lines.append(f"| {i} | {v_now:.2f} | {v_prev:.2f} | {v_old:.2f} |")
     ipk = sim_softstart()
     lines += ["", "## 3. Switching on P1 charging", "", "![soft start](charger-soft-start.png)", "",
               f"Peak current drawn from the meter: **{ipk:.0f} mA** (DSMR 5 fold-back starts at 260 mA; "
@@ -566,7 +558,7 @@ def main():
     for label, cname, (v100, i36, i34), (v1m, _, _) in off:
         lines.append(f"| {label} | {cname} | {v100:.2f} | {i36:.1f} | {i34:.1f} | {v1m:.2f} |")
     po = sim_poweroff()
-    lines += ["", "**Gating alone is not enough.** Q12 and Q14 take their gate from the very rail they protect, so "
+    lines += ["", "Option A (considered, not built): switch each divider with a PMOS (Q13/Q15) whose 2N7002 driver (Q12/Q14) takes its gate from the CoreInk's 3V3. **Gating alone is not enough.** Q12 and Q14 take their gate from the very rail they protect, so "
               "the switch-off is a loop: while back-fed current holds the rail above the 2N7002's threshold, Q14 (or "
               "Q12) stays on and keeps feeding it. Without R37 the solver finds that state (≈ 1.7 V, the rows "
               "\"gated, no R37\" with a requesting reader, or with 1 MΩ). With R37 it cannot exist: both dividers "
@@ -579,7 +571,7 @@ def main():
               "| Circuit | 3V3 after 60 s [V] | Time to fall below 0.6 V [s] |", "|---|---:|---:|"]
     for cname, vend, t06 in po:
         lines.append(f"| {cname} | {vend:.2f} | {'never' if t06 is None else f'{t06:.2f}'} |")
-    lines += ["", "**Option C**: no switches, but R21/R22 1 MΩ / 680 kΩ (G36) and R18/R19 470 kΩ / 680 kΩ "
+    lines += ["", "**Option C, built (chosen 3 December 2026)**: no switches, but R21/R22 1 MΩ / 680 kΩ (G36) and R18/R19 470 kΩ / 680 kΩ "
               "(G34) with 100 nF on G34, R14 15 kΩ, plus R37. A few µA still reach the pins of a switched-off CoreInk, "
               "but only while a source feeds a divider: G36 only while the meter supplies power, G34 only while a "
               "reader requests. R37 turns that into 20–60 mV, far below 0.6 V, and the rail falls as fast as with "
