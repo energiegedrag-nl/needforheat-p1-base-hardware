@@ -225,29 +225,39 @@ def sim_offstate():
     and how far does that lift the CoreInk's unpowered 3V3 rail? Each bus pin that we drive is modelled as the ESP32's
     protection diode to its 3V3 rail (G36, G34; G13 is driven by U4, whose output is high-impedance when unpowered:
     74LVC Ioff). The switched-off rail is a resistive load `rleak`: its real value is unknown; the user measured a slow
-    decay (5-10 s from 3.2 V), so it is high-ohmic. Circuits: v3 of November 2026 (dividers fed directly) and the
-    current one (dividers fed through Q13 / Q15), each with and without the bleeder R37."""
+    decay (5-10 s from 3.2 V), so it is high-ohmic. Circuits: v3 of November 2026 (dividers fed directly), option A
+    (dividers fed through Q13 / Q15) and option C (dividers 10x more high-ohmic, no switches), with and without the
+    bleeder R37."""
     rows = []
     cases = [("DSMR 5 meter 5.0 V, reader idle", 5.0, 0.0),
              ("DSMR 5 meter 5.5 V, reader idle", 5.5, 0.0),
              ("DSMR 5 meter 5.0 V, reader requests", 5.0, 5.0),
              ("DSMR 5 meter 5.5 V, reader requests", 5.5, 5.0),
-             ("DSMR 2/3 (no meter supply), reader requests", 0.0, 5.0)]
-    circuits = [("v3 Nov 2026 (ungated)", False, False), ("gated, no R37", True, False), ("gated + R37 4k7", True, True)]
+             ("battery only (no meter supply), reader idle", 0.0, 0.0),
+             ("battery only (no meter supply), reader with its own supply requests", 0.0, 5.0)]
     for label, vmeter, vreq in cases:
-        for cname, gated, bleeder in circuits:
+        for cname, gated, bleeder, highohm in CIRCUITS:
             res = {}
             for rleak in (100e3, 1e6):
-                d = ngspice.run(offstate_net(vmeter, vreq, gated, bleeder, rleak), "op")
+                d = ngspice.run(offstate_net(vmeter, vreq, gated, bleeder, rleak, highohm=highohm), "op")
                 res[rleak] = (float(d["r3v3"][0]), float(d["vi36#branch"][0]) * 1e6,
                               float(d["vi34#branch"][0]) * 1e6)
             rows.append((label, cname, res[100e3], res[1e6]))
     return rows
 
 
-def offstate_net(vmeter, vreq, gated, bleeder, rleak, crail=None):
-    """Netlist of the off state (see sim_offstate); `crail` adds the rail capacitance at 3.3 V for a transient."""
-    r14 = "15k" if gated else "20k"
+CIRCUITS = [("v3 Nov 2026 (ungated)", False, False, False),
+            ("A: gated, no R37", True, False, False),
+            ("A: gated + R37 4k7", True, True, False),
+            ("C: high-ohmic, no R37", False, False, True),
+            ("C: high-ohmic + R37 4k7", False, True, True)]
+
+
+def offstate_net(vmeter, vreq, gated, bleeder, rleak, crail=None, highohm=False):
+    """Netlist of the off state (see sim_offstate); `crail` adds the rail capacitance at 3.3 V for a transient.
+    highohm: option C, R21/R22 1M/680k and R18/R19 470k/680k (with 100 nF on G34), R14 15k, no switches."""
+    r14 = "15k" if (gated or highohm) else "20k"
+    r21, r22, r18, r19 = ("1Meg", "680k", "470k", "680k") if highohm else ("100k", "68k", "47k", "68k")
     feed36 = "M13 vmsw q13g vmeter PAO3401\nR35 vmeter q13g 100k\nM12 q13g r3v3 0 N2N7002" if gated \
         else "Rsw36 vmeter vmsw 1m"
     feed34 = "M15 extreqsw q15g extreq PAO3401\nR36 extreq q15g 100k\nM14 q15g r3v3 0 N2N7002" if gated \
@@ -258,8 +268,9 @@ def offstate_net(vmeter, vreq, gated, bleeder, rleak, crail=None):
 Vm vmeter 0 {vmeter}
 Rmload vmeter 0 10k
 {feed36}
-R21 vmsw g36div 100k
-R22 g36div 0 68k
+R21 vmsw g36div {r21}
+R22 g36div 0 {r22}
+C6 g36div 0 100n
 Vi36 g36div g36 0
 Dc36 g36 r3v3 DCLAMP
 Vrd rdrsrc 0 {vreq}
@@ -268,8 +279,9 @@ R16 extreqraw extreq 100
 R13 extreq extreqg 2.2k
 R14 extreqg 0 {r14}
 {feed34}
-R18 extreqsw g34div 47k
-R19 g34div 0 68k
+R18 extreqsw g34div {r18}
+R19 g34div 0 {r19}
+{'C13 g34div 0 100n' if highohm else ''}
 Vi34 g34div g34 0
 Dc34 g34 r3v3 DCLAMP
 Rleak r3v3 0 {rleak:g}
@@ -279,14 +291,63 @@ Rleak r3v3 0 {rleak:g}
     return net
 
 
+def sim_battery_on(eff_boost=0.85, eff_buck=0.9, vbat=3.8, t_on=20.0, cycles_per_day=144):
+    """Battery only: no meter supply (DSMR 2/3, or a meter whose P1 port gives no power), the CoreInk on its LiPo
+    (charged by a BatteryBASE), requesting a telegram. The P1-BASE then runs on the CoreInk's 5V_OUT (boost from the
+    cell) through D2; the bleeder R37 and the G26 drive on its 3V3 (buck after the boost). Returns the P1-BASE's load
+    per state of the P1 data line and per LED setting, and the worst case per day."""
+    rows = []
+    for line, sw in (("meter holds the data line low (idle)", 1), ("data line released (high)", 0)):
+        for leds, vled in (("LEDs full", "v5"), ("LEDs off (U5)", "0")):
+            net = f"""* battery only, CoreInk on
+{MODELS}
+.model DLEDM D(Is=1e-20 N=1.8 Rs=10)
+.model swm SW(Vt=0.5 Vh=0.1 Ron=20 Roff=1e9)
+Vo c5vout 0 5.0
+D2b c5vout v5 DBAT54
+C3 v5 0 1u
+* data input: meter output transistor, R2, R3; U1 as an ideal Schmitt inverter (output low when P1_DATA is high)
+Vsw ctl 0 {sw}
+Sm p1raw 0 ctl 0 swm
+R2 p1raw p1data 100
+R3 p1data v5 1k
+Bu1 splitdrv 0 V = v(p1data) > 0.55*v(v5) ? 0 : v(v5)
+* LED1 from VLED (= V5 at full brightness, 0 when U5 switches VLED off)
+Rvled vled {vled} 0.1
+R7 vled led1a 2.2k
+DLED1 led1a splitdrv DLEDM
+* request: G26 high (3.3 V from the CoreInk), Q4 -> Q3 -> R8 -> meter request input (1 mA at 5 V)
+V3 c3v3 0 3.3
+R11 c3v3 reqen 1k
+R12 reqen 0 100k
+M4 reqgate reqen 0 N2N7002
+R10 reqgate v5 100k
+M3 metreq reqgate v5 PAO3401
+R9 metreq 0 100k
+R8 metreq j2p2 47
+Rmeter j2p2 0 4.7k
+* LED dimmer supply (U6, U5, R33, R34): 0.1 mA (design-v3.md section 6)
+Idim v5 0 0.1m
+* on the CoreInk's 3V3: the bleeder R37 (U4 is static CMOS)
+R37 c3v3 0 4.7k
+"""
+            d = ngspice.run(net, "op")
+            i5 = float(-d["vo#branch"][0])
+            i3 = float(-d["v3#branch"][0])
+            i_bat = (5.0 * i5 + 3.3 * i3 / eff_buck) / eff_boost / vbat
+            rows.append((line, leds, i5 * 1e3, i3 * 1e3, i_bat * 1e3))
+    per_day = {k: max(r[4] for r in rows if r[1] == k) * t_on / 3600 * cycles_per_day
+               for k in ("LEDs full", "LEDs off (U5)")}
+    return rows, per_day
+
+
 def sim_poweroff(crail=22e-6, rleak=1e6, tend=60.0):
     """Transient: the CoreInk switches off at t = 0 with its 3V3 rail at 3.3 V (rail capacitance `crail`, an assumed
     value), DSMR 5 meter at 5.5 V and a requesting reader. Does the rail fall to 0?"""
     out = []
     fig, ax = plt.subplots(figsize=(9, 4))
-    for cname, gated, bleeder in (("v3 Nov 2026 (ungated)", False, False), ("gated, no R37", True, False),
-                                  ("gated + R37 4k7", True, True)):
-        d = ngspice.run(offstate_net(5.5, 5.0, gated, bleeder, rleak, crail), f"tran 10m {tend} uic")
+    for cname, gated, bleeder, highohm in CIRCUITS:
+        d = ngspice.run(offstate_net(5.5, 5.0, gated, bleeder, rleak, crail, highohm), f"tran 10m {tend} uic")
         t, v = d["time"], d["r3v3"]
         below = np.nonzero(v < 0.6)[0]
         out.append((cname, float(v[-1]), float(t[below[0]]) if len(below) else None))
@@ -518,9 +579,35 @@ def main():
               "| Circuit | 3V3 after 60 s [V] | Time to fall below 0.6 V [s] |", "|---|---:|---:|"]
     for cname, vend, t06 in po:
         lines.append(f"| {cname} | {vend:.2f} | {'never' if t06 is None else f'{t06:.2f}'} |")
+    lines += ["", "**Option C**: no switches, but R21/R22 1 MΩ / 680 kΩ (G36) and R18/R19 470 kΩ / 680 kΩ "
+              "(G34) with 100 nF on G34, R14 15 kΩ, plus R37. A few µA still reach the pins of a switched-off CoreInk, "
+              "but only while a source feeds a divider: G36 only while the meter supplies power, G34 only while a "
+              "reader requests. R37 turns that into 20–60 mV, far below 0.6 V, and the rail falls as fast as with "
+              "option A. Without R37 the rail would still sit at 0.3–1.8 V. C needs two small parts on the board "
+              "(R37 and the G34 capacitor) instead of seven, and has no loop."]
     lines += ["", "With R37 the rail falls with a time constant of 4.7 kΩ × the rail capacitance (0.1 s for 22 µF) "
               "and the bleeder also absorbs leakage that is not modelled (D2's reverse current into 5V_OUT, U4's "
               "Ioff). R37 costs 0.70 mA while the CoreInk is on."]
+    bat, per_day = sim_battery_on()
+    lines += ["", "## 7. Battery only: CoreInk LiPo + BatteryBASE, no power from the P1 port", "",
+              "A DSMR 2/3 meter (or any meter whose P1 port gives no power), with the CoreInk on its own cell, which a "
+              "BatteryBASE (3 × AAA) charges. With the CoreInk **off**, the P1-BASE is unpowered: V5 only comes from "
+              "the CoreInk's 5V_OUT and VMETER is 0, so nothing feeds the G36 divider. Only a reader with its own "
+              "supply that requests can feed the G34 divider (section 6, rows 'battery only'). The cell then only "
+              "sees the TP4056's reverse current (< 2 µA, datasheet).", "",
+              "With the CoreInk **on** and requesting a telegram, the P1-BASE runs on 5V_OUT (boost from the cell, "
+              "85 % assumed) and on its 3V3 (buck, 90 % assumed); cell at 3.8 V:", "",
+              "| P1 data line | LEDs | From 5V_OUT [mA] | From 3V3 [mA] | From the cell [mA] |",
+              "|---|---|---:|---:|---:|"]
+    for line, leds, i5, i3, ib in bat:
+        lines.append(f"| {line} | {leds} | {i5:.2f} | {i3:.2f} | {ib:.1f} |")
+    lines += ["", "A DSMR 2/3 meter sends a telegram every 10 s, so the CoreInk is on for about 20 s per reading. "
+              f"Worst case per day at one reading every 10 minutes: **{per_day['LEDs full']:.1f} mAh** (data line held "
+              "low all the time; LED1 is dark then, so the LED setting does not change the worst case). While the line "
+              "is released, the LEDs at full brightness add 1.3 mA; without meter power U5 loses its setting whenever "
+              "the CoreInk switches off, so the firmware must write it at every wake-up to keep them off. The "
+              "CoreInk itself uses about 0.4 mAh per reading (≈ 58 mAh per day, design-v3.md § 6). Most of the "
+              "P1-BASE's share is the 1 kΩ pull-up R3 while the meter holds its line low; R37 adds 0.7 mA at 3.3 V."]
     with open(os.path.join(OUT, "README.md"), "w", encoding="utf8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("done")

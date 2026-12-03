@@ -81,20 +81,35 @@ After a power-off the CoreInk's 3V3 rail (bus pin 3V3, the ESP32's supply) is un
 | Case | Circuit | 3V3 rail, 100 kΩ load [V] | I into G36 [µA] | I into G34 [µA] | 3V3 rail, 1 MΩ load [V] |
 |---|---|---:|---:|---:|---:|
 | DSMR 5 meter 5.0 V, reader idle | v3 Nov 2026 (ungated) | 1.04 | 10.4 | -0.0 | 1.45 |
-| DSMR 5 meter 5.0 V, reader idle | gated, no R37 | 0.00 | 0.0 | -0.0 | 0.00 |
-| DSMR 5 meter 5.0 V, reader idle | gated + R37 4k7 | 0.00 | 0.0 | -0.0 | 0.00 |
+| DSMR 5 meter 5.0 V, reader idle | A: gated, no R37 | 0.00 | 0.0 | -0.0 | 0.00 |
+| DSMR 5 meter 5.0 V, reader idle | A: gated + R37 4k7 | 0.00 | 0.0 | -0.0 | 0.00 |
+| DSMR 5 meter 5.0 V, reader idle | C: high-ohmic, no R37 | 0.30 | 3.0 | -0.0 | 1.08 |
+| DSMR 5 meter 5.0 V, reader idle | C: high-ohmic + R37 4k7 | 0.02 | 3.6 | -0.0 | 0.02 |
 | DSMR 5 meter 5.5 V, reader idle | v3 Nov 2026 (ungated) | 1.18 | 11.8 | -0.0 | 1.65 |
-| DSMR 5 meter 5.5 V, reader idle | gated, no R37 | 0.00 | 0.0 | -0.0 | 1.65 |
-| DSMR 5 meter 5.5 V, reader idle | gated + R37 4k7 | 0.00 | 0.0 | -0.0 | 0.00 |
+| DSMR 5 meter 5.5 V, reader idle | A: gated, no R37 | 0.00 | 0.0 | -0.0 | 1.65 |
+| DSMR 5 meter 5.5 V, reader idle | A: gated + R37 4k7 | 0.00 | 0.0 | -0.0 | 0.00 |
+| DSMR 5 meter 5.5 V, reader idle | C: high-ohmic, no R37 | 0.34 | 3.4 | -0.0 | 1.22 |
+| DSMR 5 meter 5.5 V, reader idle | C: high-ohmic + R37 4k7 | 0.02 | 4.1 | -0.0 | 0.02 |
 | DSMR 5 meter 5.0 V, reader requests | v3 Nov 2026 (ungated) | 1.73 | 0.0 | 17.3 | 2.21 |
-| DSMR 5 meter 5.0 V, reader requests | gated, no R37 | 1.68 | 0.0 | 16.8 | 2.14 |
-| DSMR 5 meter 5.0 V, reader requests | gated + R37 4k7 | 0.00 | 0.0 | 0.0 | 0.00 |
+| DSMR 5 meter 5.0 V, reader requests | A: gated, no R37 | 1.68 | 0.0 | 16.8 | 2.14 |
+| DSMR 5 meter 5.0 V, reader requests | A: gated + R37 4k7 | 0.00 | 0.0 | 0.0 | 0.00 |
+| DSMR 5 meter 5.0 V, reader requests | C: high-ohmic, no R37 | 0.73 | 1.9 | 5.4 | 1.77 |
+| DSMR 5 meter 5.0 V, reader requests | C: high-ohmic + R37 4k7 | 0.05 | 3.6 | 7.8 | 0.05 |
 | DSMR 5 meter 5.5 V, reader requests | v3 Nov 2026 (ungated) | 1.74 | 0.4 | 17.0 | 2.21 |
-| DSMR 5 meter 5.5 V, reader requests | gated, no R37 | 1.70 | 0.8 | 16.1 | 2.14 |
-| DSMR 5 meter 5.5 V, reader requests | gated + R37 4k7 | 0.00 | 0.0 | 0.0 | 0.00 |
-| DSMR 2/3 (no meter supply), reader requests | v3 Nov 2026 (ungated) | 1.73 | -0.0 | 17.3 | 2.21 |
-| DSMR 2/3 (no meter supply), reader requests | gated, no R37 | 1.68 | -0.0 | 16.8 | 2.14 |
-| DSMR 2/3 (no meter supply), reader requests | gated + R37 4k7 | 0.00 | -0.0 | 0.0 | 0.00 |
+| DSMR 5 meter 5.5 V, reader requests | A: gated, no R37 | 1.70 | 0.8 | 16.1 | 2.14 |
+| DSMR 5 meter 5.5 V, reader requests | A: gated + R37 4k7 | 0.00 | 0.0 | 0.0 | 0.00 |
+| DSMR 5 meter 5.5 V, reader requests | C: high-ohmic, no R37 | 0.76 | 2.3 | 5.3 | 1.78 |
+| DSMR 5 meter 5.5 V, reader requests | C: high-ohmic + R37 4k7 | 0.05 | 4.0 | 7.8 | 0.06 |
+| battery only (no meter supply), reader idle | v3 Nov 2026 (ungated) | -0.00 | -0.0 | 0.0 | -0.00 |
+| battery only (no meter supply), reader idle | A: gated, no R37 | -0.00 | -0.0 | -0.0 | -0.00 |
+| battery only (no meter supply), reader idle | A: gated + R37 4k7 | -0.00 | -0.0 | -0.0 | -0.00 |
+| battery only (no meter supply), reader idle | C: high-ohmic, no R37 | 0.00 | 0.0 | 0.0 | -0.00 |
+| battery only (no meter supply), reader idle | C: high-ohmic + R37 4k7 | -0.00 | -0.0 | -0.0 | -0.00 |
+| battery only (no meter supply), reader with its own supply requests | v3 Nov 2026 (ungated) | 1.73 | -0.0 | 17.3 | 2.21 |
+| battery only (no meter supply), reader with its own supply requests | A: gated, no R37 | 1.68 | -0.0 | 16.8 | 2.14 |
+| battery only (no meter supply), reader with its own supply requests | A: gated + R37 4k7 | 0.00 | -0.0 | 0.0 | 0.00 |
+| battery only (no meter supply), reader with its own supply requests | C: high-ohmic, no R37 | 0.59 | -0.0 | 5.9 | 1.77 |
+| battery only (no meter supply), reader with its own supply requests | C: high-ohmic + R37 4k7 | 0.04 | -0.0 | 7.8 | 0.04 |
 
 **Gating alone is not enough.** Q12 and Q14 take their gate from the very rail they protect, so the switch-off is a loop: while back-fed current holds the rail above the 2N7002's threshold, Q14 (or Q12) stays on and keeps feeding it. Without R37 the solver finds that state (≈ 1.7 V, the rows "gated, no R37" with a requesting reader, or with 1 MΩ). With R37 it cannot exist: both dividers together can push at most ≈ 0.1 mA into the rail, which R37 turns into ≤ 0.5 V, below the 2N7002's minimum threshold (1.0 V), so the switches open and the rail falls to 0. **R37 is therefore part of the isolation, not an option.**
 
@@ -105,7 +120,26 @@ Transient: the CoreInk switches off at t = 0 (rail capacitance 22 µF and load 1
 | Circuit | 3V3 after 60 s [V] | Time to fall below 0.6 V [s] |
 |---|---:|---:|
 | v3 Nov 2026 (ungated) | 2.21 | never |
-| gated, no R37 | 2.14 | never |
-| gated + R37 4k7 | 0.00 | 0.18 |
+| A: gated, no R37 | 2.14 | never |
+| A: gated + R37 4k7 | 0.00 | 0.18 |
+| C: high-ohmic, no R37 | 1.78 | never |
+| C: high-ohmic + R37 4k7 | 0.06 | 0.19 |
+
+**Option C**: no switches, but R21/R22 1 MΩ / 680 kΩ (G36) and R18/R19 470 kΩ / 680 kΩ (G34) with 100 nF on G34, R14 15 kΩ, plus R37. A few µA still reach the pins of a switched-off CoreInk, but only while a source feeds a divider: G36 only while the meter supplies power, G34 only while a reader requests. R37 turns that into 20–60 mV, far below 0.6 V, and the rail falls as fast as with option A. Without R37 the rail would still sit at 0.3–1.8 V. C needs two small parts on the board (R37 and the G34 capacitor) instead of seven, and has no loop.
 
 With R37 the rail falls with a time constant of 4.7 kΩ × the rail capacitance (0.1 s for 22 µF) and the bleeder also absorbs leakage that is not modelled (D2's reverse current into 5V_OUT, U4's Ioff). R37 costs 0.70 mA while the CoreInk is on.
+
+## 7. Battery only: CoreInk LiPo + BatteryBASE, no power from the P1 port
+
+A DSMR 2/3 meter (or any meter whose P1 port gives no power), with the CoreInk on its own cell, which a BatteryBASE (3 × AAA) charges. With the CoreInk **off**, the P1-BASE is unpowered: V5 only comes from the CoreInk's 5V_OUT and VMETER is 0, so nothing feeds the G36 divider. Only a reader with its own supply that requests can feed the G34 divider (section 6, rows 'battery only'). The cell then only sees the TP4056's reverse current (< 2 µA, datasheet).
+
+With the CoreInk **on** and requesting a telegram, the P1-BASE runs on 5V_OUT (boost from the cell, 85 % assumed) and on its 3V3 (buck, 90 % assumed); cell at 3.8 V:
+
+| P1 data line | LEDs | From 5V_OUT [mA] | From 3V3 [mA] | From the cell [mA] |
+|---|---|---:|---:|---:|
+| meter holds the data line low (idle) | LEDs full | 5.39 | 0.73 | 9.2 |
+| meter holds the data line low (idle) | LEDs off (U5) | 5.39 | 0.73 | 9.2 |
+| data line released (high) | LEDs full | 2.51 | 0.73 | 4.7 |
+| data line released (high) | LEDs off (U5) | 1.20 | 0.73 | 2.7 |
+
+A DSMR 2/3 meter sends a telegram every 10 s, so the CoreInk is on for about 20 s per reading. Worst case per day at one reading every 10 minutes: **7.3 mAh** (data line held low all the time; LED1 is dark then, so the LED setting does not change the worst case). While the line is released, the LEDs at full brightness add 1.3 mA; without meter power U5 loses its setting whenever the CoreInk switches off, so the firmware must write it at every wake-up to keep them off. The CoreInk itself uses about 0.4 mAh per reading (≈ 58 mAh per day, design-v3.md § 6). Most of the P1-BASE's share is the 1 kΩ pull-up R3 while the meter holds its line low; R37 adds 0.7 mA at 3.3 V.
