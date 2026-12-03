@@ -161,16 +161,23 @@ def sim_request():
         ("DSMR 5, nobody requests", 5.0, 5.0, 0.0, 0.0),
         ("DSMR 2/3, CoreInk on, requests", 0.0, 5.0, 3.3, 0.0),
         ("DSMR 2/3, CoreInk off, reader requests", 0.0, 0.0, 0.0, 5.0),
+        ("DSMR 5, CoreInk off, reader requests", 5.0, 0.0, 0.0, 5.0),
         ("DSMR 5, reader requests with weak 4.5 V output (1 k)", 5.0, 5.0, 0.0, 4.5),
     ]
     for label, vmeter, v5out, g26, vreq in cases:
+        v3 = 3.3 if v5out > 0 else 0.0  # the CoreInk's 3V3 is on exactly when its 5V_OUT is
         net = f"""* request
 {MODELS}
 Vm vmeter 0 {vmeter}
 Vo c5vout 0 {v5out}
 D2a vmeter v5 DBAT54
 D2b c5vout v5 DBAT54
-R21 vmeter g36 100k
+* power-off isolation: Q13 / Q15 feed the G36 / G34 dividers only while the CoreInk's 3V3 is on
+V3 c3v3 0 {v3}
+M13 vmsw q13g vmeter PAO3401
+R35 vmeter q13g 100k
+M12 q13g c3v3 0 N2N7002
+R21 vmsw g36 100k
 R22 g36 0 68k
 C3 v5 0 1u
 Rload_v5 v5 0 20k
@@ -184,10 +191,13 @@ Vrd rdrsrc 0 {vreq}
 Rrd rdrsrc extreqraw 1k
 R16 extreqraw extreq 100
 R13 extreq extreqg 2.2k
-R14 extreqg 0 20k
+R14 extreqg 0 15k
 M5 reqgate extreqg 0 N2N7002
 D7 extreq metreq D5819
-R18 extreq g34 47k
+M15 extreqsw q15g extreq PAO3401
+R36 extreq q15g 100k
+M14 q15g c3v3 0 N2N7002
+R18 extreqsw g34 47k
 R19 g34 0 68k
 R9 metreq 0 100k
 R8 metreq j2p2 47
@@ -199,11 +209,97 @@ Rmeter j2p2 0 4.7k
     return rows
 
 
-def d7_leak(leaks_uA=(10, 20, 40, 80), r13=2.2e3, r14=20e3, r18=47e3, r19=68e3):
-    """No reader on J3, our request high: D7's reverse leakage flows into EXT_REQ, which only R13+R14 and R18+R19 hold
-    low. Returns EXT_REQ_G for each leakage current (DC, linear; Q5 turns on above its threshold, 1.0 to 2.5 V)."""
-    r = 1 / (1 / (r13 + r14) + 1 / (r18 + r19))
-    return [(i, i * 1e-6 * r * r14 / (r13 + r14)) for i in leaks_uA]
+def d7_leak(leaks_uA=(10, 20, 40, 60, 80), r13=2.2e3, r14=15e3, others=()):
+    """No reader on J3, our request high: D7's reverse leakage flows into EXT_REQ, which R13+R14 and `others` (other
+    resistances from EXT_REQ to GND) hold low. Returns EXT_REQ_G for each leakage current (DC, linear; Q5 turns on
+    above its threshold, 1.0 to 2.5 V)."""
+    g = 1 / (r13 + r14) + sum(1 / x for x in others)
+    return [(i, i * 1e-6 / g * r14 / (r13 + r14)) for i in leaks_uA]
+
+
+ESP_CLAMP = ".model DCLAMP D(Is=1e-14 N=1.05 Rs=50)"
+
+
+def sim_offstate():
+    """CoreInk switched off, P1-BASE powered by the meter: how much current flows from our nets into the ESP32's pins,
+    and how far does that lift the CoreInk's unpowered 3V3 rail? Each bus pin that we drive is modelled as the ESP32's
+    protection diode to its 3V3 rail (G36, G34; G13 is driven by U4, whose output is high-impedance when unpowered:
+    74LVC Ioff). The switched-off rail is a resistive load `rleak`: its real value is unknown; the user measured a slow
+    decay (5-10 s from 3.2 V), so it is high-ohmic. Circuits: v3 of November 2026 (dividers fed directly) and the
+    current one (dividers fed through Q13 / Q15), each with and without the bleeder R37."""
+    rows = []
+    cases = [("DSMR 5 meter 5.0 V, reader idle", 5.0, 0.0),
+             ("DSMR 5 meter 5.5 V, reader idle", 5.5, 0.0),
+             ("DSMR 5 meter 5.0 V, reader requests", 5.0, 5.0),
+             ("DSMR 5 meter 5.5 V, reader requests", 5.5, 5.0),
+             ("DSMR 2/3 (no meter supply), reader requests", 0.0, 5.0)]
+    circuits = [("v3 Nov 2026 (ungated)", False, False), ("gated, no R37", True, False), ("gated + R37 4k7", True, True)]
+    for label, vmeter, vreq in cases:
+        for cname, gated, bleeder in circuits:
+            res = {}
+            for rleak in (100e3, 1e6):
+                d = ngspice.run(offstate_net(vmeter, vreq, gated, bleeder, rleak), "op")
+                res[rleak] = (float(d["r3v3"][0]), float(d["vi36#branch"][0]) * 1e6,
+                              float(d["vi34#branch"][0]) * 1e6)
+            rows.append((label, cname, res[100e3], res[1e6]))
+    return rows
+
+
+def offstate_net(vmeter, vreq, gated, bleeder, rleak, crail=None):
+    """Netlist of the off state (see sim_offstate); `crail` adds the rail capacitance at 3.3 V for a transient."""
+    r14 = "15k" if gated else "20k"
+    feed36 = "M13 vmsw q13g vmeter PAO3401\nR35 vmeter q13g 100k\nM12 q13g r3v3 0 N2N7002" if gated \
+        else "Rsw36 vmeter vmsw 1m"
+    feed34 = "M15 extreqsw q15g extreq PAO3401\nR36 extreq q15g 100k\nM14 q15g r3v3 0 N2N7002" if gated \
+        else "Rsw34 extreq extreqsw 1m"
+    net = f"""* off state
+{MODELS}
+{ESP_CLAMP}
+Vm vmeter 0 {vmeter}
+Rmload vmeter 0 10k
+{feed36}
+R21 vmsw g36div 100k
+R22 g36div 0 68k
+Vi36 g36div g36 0
+Dc36 g36 r3v3 DCLAMP
+Vrd rdrsrc 0 {vreq}
+Rrd rdrsrc extreqraw 1k
+R16 extreqraw extreq 100
+R13 extreq extreqg 2.2k
+R14 extreqg 0 {r14}
+{feed34}
+R18 extreqsw g34div 47k
+R19 g34div 0 68k
+Vi34 g34div g34 0
+Dc34 g34 r3v3 DCLAMP
+Rleak r3v3 0 {rleak:g}
+{'R37 r3v3 0 4.7k' if bleeder else ''}
+{f'Crail r3v3 0 {crail:g} IC=3.3' if crail else ''}
+"""
+    return net
+
+
+def sim_poweroff(crail=22e-6, rleak=1e6, tend=60.0):
+    """Transient: the CoreInk switches off at t = 0 with its 3V3 rail at 3.3 V (rail capacitance `crail`, an assumed
+    value), DSMR 5 meter at 5.5 V and a requesting reader. Does the rail fall to 0?"""
+    out = []
+    fig, ax = plt.subplots(figsize=(9, 4))
+    for cname, gated, bleeder in (("v3 Nov 2026 (ungated)", False, False), ("gated, no R37", True, False),
+                                  ("gated + R37 4k7", True, True)):
+        d = ngspice.run(offstate_net(5.5, 5.0, gated, bleeder, rleak, crail), f"tran 10m {tend} uic")
+        t, v = d["time"], d["r3v3"]
+        below = np.nonzero(v < 0.6)[0]
+        out.append((cname, float(v[-1]), float(t[below[0]]) if len(below) else None))
+        ax.plot(t, v, label=cname)
+    ax.axhline(0.6, color="k", ls="--", lw=0.8, label="0.6 V (ESP32 EN / rail must fall below)")
+    ax.set_xlabel("time after power-off [s]"); ax.set_ylabel("CoreInk 3V3 [V]"); ax.grid(alpha=0.3)
+    ax.legend(fontsize=8)
+    ax.set_title(f"CoreInk off, meter 5.5 V, reader requests (rail {crail * 1e6:.0f} µF, {rleak / 1e3:.0f} kΩ load)",
+                 fontsize=9)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT, "power-off.png"), dpi=110)
+    plt.close(fig)
+    return out
 
 
 def sim_softstart():
@@ -366,10 +462,17 @@ def main():
               "R14 = 20 kΩ keep EXT_REQ_G under 1.0 V up to about 60 µA (a 1N5819WS-class Schottky leaks a few µA "
               "at 25 °C, doubling about every 10 °C). Test on the prototype: no reader, pulse G26, warm D7 to about "
               "60 °C, check that TP4 (METER_REQ) drops.", "",
-              "| D7 leakage [µA] | EXT_REQ_G, R13 2.2k / R14 20k [V] | old values R13 10k / R14 100k [V] |",
-              "|---:|---:|---:|"]
-    for (i, v), (_, v_old) in zip(d7_leak(), d7_leak(r13=10e3, r14=100e3)):
-        lines.append(f"| {i} | {v:.2f} | {v_old:.2f} |")
+              "Since December 2026 the G34 divider (R18 + R19) is fed through Q15 and is only there while the "
+              "CoreInk's 3V3 is on (power-off isolation, section 6). With the CoreInk off only R13 + R14 hold EXT_REQ "
+              "low, so R14 went from 20 kΩ to 15 kΩ: EXT_REQ_G stays under 1.0 V up to about 65 µA in both states. "
+              "Q5's gate still gets 0.87 × the reader's request.", "",
+              "| D7 leakage [µA] | CoreInk on: R13 2.2k / R14 15k, R18+R19, R36 [V] | CoreInk off: R13 2.2k / R14 15k only [V] "
+              "| before (16 Nov): R14 20k, R18+R19 always [V] | first values R13 10k / R14 100k [V] |",
+              "|---:|---:|---:|---:|---:|"]
+    for (i, v_on), (_, v_off), (_, v_prev), (_, v_old) in zip(
+            d7_leak(others=(115e3, 100e3)), d7_leak(), d7_leak(r14=20e3, others=(115e3,)),
+            d7_leak(r13=10e3, r14=100e3, others=(115e3,))):
+        lines.append(f"| {i} | {v_on:.2f} | {v_off:.2f} | {v_prev:.2f} | {v_old:.2f} |")
     ipk = sim_softstart()
     lines += ["", "## 3. Switching on P1 charging", "", "![soft start](charger-soft-start.png)", "",
               f"Peak current drawn from the meter: **{ipk:.0f} mA** (DSMR 5 fold-back starts at 260 mA; "
@@ -387,6 +490,37 @@ def main():
               "|---:|---:|---:|---:|"]
     for duty, avg, frac, rise in ld:
         lines.append(f"| {duty:.0%} | {avg:.3f} | {frac:.3f} | {'-' if rise is None else f'{rise:.0f}'} |")
+    off = sim_offstate()
+    lines += ["", "## 6. CoreInk switched off: back-feed into its 3V3 rail", "",
+              "After a power-off the CoreInk's 3V3 rail (bus pin 3V3, the ESP32's supply) is unpowered and has almost no "
+              "load: it decays in 5–10 s. Any current that the P1-BASE pushes into an ESP32 pin flows through the "
+              "pin's protection diode into that rail and can hold it partly up; an ESP32 whose rail and EN do not fall "
+              "below about 0.6 V may hang or latch half on at the next power-on (design-v3.md § 12, finding A). "
+              "Model: the ESP32 pins G36 and G34 as protection diodes to the rail, the rail as a resistive load "
+              "(100 kΩ and 1 MΩ: its real value is unknown, but the slow decay says it is high-ohmic). G13 is driven "
+              "by U4 (74LVC1G17 on the CoreInk's 3V3): unpowered, its output is high-impedance (Ioff), so no current "
+              "is modelled there. The reader's request is 5 V behind 1 kΩ.", "",
+              "| Case | Circuit | 3V3 rail, 100 kΩ load [V] | I into G36 [µA] | I into G34 [µA] | 3V3 rail, 1 MΩ load [V] |",
+              "|---|---|---:|---:|---:|---:|"]
+    for label, cname, (v100, i36, i34), (v1m, _, _) in off:
+        lines.append(f"| {label} | {cname} | {v100:.2f} | {i36:.1f} | {i34:.1f} | {v1m:.2f} |")
+    po = sim_poweroff()
+    lines += ["", "**Gating alone is not enough.** Q12 and Q14 take their gate from the very rail they protect, so "
+              "the switch-off is a loop: while back-fed current holds the rail above the 2N7002's threshold, Q14 (or "
+              "Q12) stays on and keeps feeding it. Without R37 the solver finds that state (≈ 1.7 V, the rows "
+              "\"gated, no R37\" with a requesting reader, or with 1 MΩ). With R37 it cannot exist: both dividers "
+              "together can push at most ≈ 0.1 mA into the rail, which R37 turns into ≤ 0.5 V, below the "
+              "2N7002's minimum threshold (1.0 V), so the switches open and the rail falls to 0. **R37 is "
+              "therefore part of the isolation, not an option.**", "",
+              "![power-off](power-off.png)", "",
+              "Transient: the CoreInk switches off at t = 0 (rail capacitance 22 µF and load 1 MΩ are assumptions; "
+              "the real rail decayed in 5–10 s without the P1-BASE).", "",
+              "| Circuit | 3V3 after 60 s [V] | Time to fall below 0.6 V [s] |", "|---|---:|---:|"]
+    for cname, vend, t06 in po:
+        lines.append(f"| {cname} | {vend:.2f} | {'never' if t06 is None else f'{t06:.2f}'} |")
+    lines += ["", "With R37 the rail falls with a time constant of 4.7 kΩ × the rail capacitance (0.1 s for 22 µF) "
+              "and the bleeder also absorbs leakage that is not modelled (D2's reverse current into 5V_OUT, U4's "
+              "Ioff). R37 costs 0.70 mA while the CoreInk is on."]
     with open(os.path.join(OUT, "README.md"), "w", encoding="utf8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("done")

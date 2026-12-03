@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "NeedForHeat P1-BASE")
-		(date "2026-11-14")
+		(date "2026-12-03")
 		(rev "3.0")
 		(company "energiegedrag.nl")
 		(comment 1 "M5Stack CoreInk extension: P1 smart meter reader with active splitter")
@@ -3810,22 +3810,14 @@
 	(wire
 		(pts
 			(xy 106.68 35.56)
-			(xy 116.84 35.56))
+			(xy 109.22 35.56))
 		(stroke
 			(width 0)
 			(type default))
-		(uuid "3e62a6bf-790f-5b0a-bef7-d306cb4bc631"))
-	(wire
-		(pts
-			(xy 116.84 35.56)
-			(xy 134.62 35.56))
-		(stroke
-			(width 0)
-			(type default))
-		(uuid "42bd4be2-d01f-5217-9820-fd13d2455ad7"))
+		(uuid "dc4c5e16-40b9-56e4-adc1-000792312958"))
 	(symbol
 		(lib_id "p1base:VMETER")
-		(at 134.62 35.56 0)
+		(at 109.22 35.56 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -3833,24 +3825,24 @@
 		(dnp no)
 		(uuid "f06e782a-7f3e-508d-8fe2-86341132909c")
 		(property "Reference" "#PWR002"
-			(at 134.62 35.56 0)
+			(at 109.22 35.56 0)
 			(effects
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
 		(property "Value" "VMETER"
-			(at 134.62 31.115 0)
+			(at 109.22 31.115 0)
 			(effects
 				(font
 					(size 1.27 1.27))))
 		(property "Footprint" ""
-			(at 134.62 35.56 0)
+			(at 109.22 35.56 0)
 			(effects
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
 		(property "Datasheet" ""
-			(at 134.62 35.56 0)
+			(at 109.22 35.56 0)
 			(effects
 				(font
 					(size 1.27 1.27))
@@ -3862,6 +3854,13 @@
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
 					(reference "#PWR002")
 					(unit 1)))))
+	(label "VMETER_SW"
+		(at 116.84 39.37 90)
+		(effects
+			(font
+				(size 1 1))
+			(justify left bottom))
+		(uuid "3e7b8f90-c54d-5862-a103-f50633f0870a"))
 	(wire
 		(pts
 			(xy 83.82 35.56)
@@ -3886,14 +3885,6 @@
 			(width 0)
 			(type default))
 		(uuid "d1880cc3-46a1-5db5-af1f-f98866350a99"))
-	(wire
-		(pts
-			(xy 116.84 35.56)
-			(xy 116.84 39.37))
-		(stroke
-			(width 0)
-			(type default))
-		(uuid "1942755b-fe95-59ba-81db-d68571b43b38"))
 	(symbol
 		(lib_id "power:GND")
 		(at 83.82 46.99 0)
@@ -4267,14 +4258,22 @@
 				(size 1.27 1.27))
 			(justify left bottom))
 		(uuid "2615b17c-af3a-52ef-9379-ae46d91cd83f"))
-	(text "G36 reads the meter voltage (x 0.405)."
+	(text "G36 reads the meter voltage (x 0.405) through Q13"
 		(exclude_from_sim no)
 		(at 83.82 73.66 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "720db3c7-6a7d-53c5-ae19-ba0ee08a36a1"))
+		(uuid "b16e6e89-53f7-529d-bbdf-40f8ed180a15"))
+	(text "(block 6): only while the CoreInk is on."
+		(exclude_from_sim no)
+		(at 83.82 76.2 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "495369d4-d587-5918-8548-5bdeed27ade4"))
 	(symbol
 		(lib_id "Diode:BAT54C")
 		(at 60.96 88.9 0)
@@ -7873,7 +7872,7 @@
 				(font
 					(size 1.27 1.27))
 				(justify left)))
-		(property "Value" "20k"
+		(property "Value" "15k"
 			(at 132.08 193.68 0)
 			(effects
 				(font
@@ -7891,7 +7890,7 @@
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
-		(property "LCSC" "C4184"
+		(property "LCSC" "C22809"
 			(at 129.54 191.77 0)
 			(effects
 				(font
@@ -8857,21 +8856,20 @@
 			(width 0)
 			(type default))
 		(uuid "4a5e63d9-fcae-53b0-a443-dda7f50b3d7a"))
-	(wire
-		(pts
-			(xy 144.78 185.42)
-			(xy 144.78 187.96))
-		(stroke
-			(width 0)
-			(type default))
-		(uuid "2fa1242b-e6b2-587f-8a74-b97230cc5dd0"))
 	(label "EXT_REQ"
+		(at 144.78 185.42 90)
+		(effects
+			(font
+				(size 1 1))
+			(justify left bottom))
+		(uuid "4a4af05e-a6f9-549b-9d06-e823b0d28b4b"))
+	(label "EXT_REQ_SW"
 		(at 144.78 187.96 0)
 		(effects
 			(font
 				(size 1 1))
 			(justify left bottom))
-		(uuid "b1964ec6-2475-5e5b-9e6f-ee775e10b75e"))
+		(uuid "3b5b6bfa-7ae2-5f55-a613-ff4e56f8b501"))
 	(wire
 		(pts
 			(xy 149.86 185.42)
@@ -9085,6 +9083,14 @@
 				(size 1.27 1.27))
 			(justify left bottom))
 		(uuid "4fd1c6a2-f05c-516c-b09c-52c9e4b81281"))
+	(text "R18/R19 (G34) are fed through Q15 (block 6): live only while the CoreInk is on. R13+R14 hold EXT_REQ low."
+		(exclude_from_sim no)
+		(at 20.32 231.14 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "a29464c5-09c1-57b7-b0a8-55b28b9b5bce"))
 	(rectangle
 		(start 195.58 124.46)
 		(end 320.04 241.3)
@@ -10629,8 +10635,8 @@
 			(color 0 0 132 1))
 		(fill
 			(type none))
-		(uuid "d6bfca93-6f17-5289-9dae-239a796921cd"))
-	(text "6  CoreInk bus (back connector)"
+		(uuid "c027b4c5-212b-5957-bc5a-6040a11e4004"))
+	(text "6  CoreInk bus, power-off isolation"
 		(exclude_from_sim no)
 		(at 327.66 129.54 0)
 		(effects
@@ -10638,22 +10644,22 @@
 				(size 2.54 2.54)
 				(bold yes))
 			(justify left bottom))
-		(uuid "d863a1ba-2ca5-50d9-85cc-e42363651277"))
+		(uuid "5f02841f-d898-5f41-976a-c3c9af3ecdc2"))
 	(no_connect
-		(at 353.06 157.48)
+		(at 353.06 142.24)
 		(uuid "484c4b28-d4c0-5227-a610-4176974b406f"))
 	(no_connect
-		(at 353.06 160.02)
+		(at 353.06 144.78)
 		(uuid "e2b35dcd-451f-563b-b1aa-485b2bc94b10"))
 	(no_connect
-		(at 353.06 167.64)
+		(at 353.06 152.4)
 		(uuid "1eb7e739-0c59-5052-8694-1a3d5c6d8026"))
 	(no_connect
-		(at 353.06 172.72)
+		(at 353.06 157.48)
 		(uuid "9e1ce583-24e9-5f63-bb93-b1603a2bf2d6"))
 	(symbol
 		(lib_id "p1base:CoreInk_Bus")
-		(at 365.76 162.56 0)
+		(at 365.76 147.32 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -10661,29 +10667,29 @@
 		(dnp no)
 		(uuid "a2eabd6d-7202-5c37-8433-506bf6dc2d3e")
 		(property "Reference" "J1"
-			(at 365.76 148.59 0)
+			(at 365.76 133.35 0)
 			(effects
 				(font
 					(size 1.27 1.27))))
 		(property "Value" "CoreInk bus"
-			(at 365.76 177.8 0)
+			(at 365.76 162.56 0)
 			(effects
 				(font
 					(size 1.27 1.27))))
 		(property "Footprint" "p1base:CoreInk_Bus_2x08_P2.54mm"
-			(at 365.76 162.56 0)
+			(at 365.76 147.32 0)
 			(effects
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
 		(property "Datasheet" ""
-			(at 365.76 162.56 0)
+			(at 365.76 147.32 0)
 			(effects
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
 		(property "LCSC" "C21241050"
-			(at 365.76 162.56 0)
+			(at 365.76 147.32 0)
 			(effects
 				(font
 					(size 1.27 1.27))
@@ -10727,15 +10733,15 @@
 					(unit 1)))))
 	(wire
 		(pts
-			(xy 353.06 154.94)
-			(xy 347.98 154.94))
+			(xy 353.06 139.7)
+			(xy 347.98 139.7))
 		(stroke
 			(width 0)
 			(type default))
-		(uuid "fca14873-6d8e-5426-bea7-7a6f76d85686"))
+		(uuid "ccf652fa-b3db-54c4-b84d-a25459140240"))
 	(symbol
 		(lib_id "power:GND")
-		(at 347.98 154.94 0)
+		(at 347.98 139.7 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -10743,25 +10749,25 @@
 		(dnp no)
 		(uuid "7db6f24e-bb52-5c73-a938-636ed77b32d9")
 		(property "Reference" "#PWR055"
-			(at 347.98 154.94 0)
+			(at 347.98 139.7 0)
 			(effects
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
 		(property "Value" "GND"
-			(at 347.98 159.385 0)
+			(at 347.98 144.145 0)
 			(effects
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
 		(property "Footprint" ""
-			(at 347.98 154.94 0)
+			(at 347.98 139.7 0)
 			(effects
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
 		(property "Datasheet" ""
-			(at 347.98 154.94 0)
+			(at 347.98 139.7 0)
 			(effects
 				(font
 					(size 1.27 1.27))
@@ -10775,64 +10781,139 @@
 					(unit 1)))))
 	(wire
 		(pts
-			(xy 353.06 162.56)
-			(xy 345.44 162.56))
+			(xy 353.06 147.32)
+			(xy 345.44 147.32))
 		(stroke
 			(width 0)
 			(type default))
-		(uuid "28474b13-c488-5bbf-86e6-e8887a244e47"))
+		(uuid "0e8680c6-65bc-5224-81ea-78efb0c6e606"))
 	(label "G13_RX"
-		(at 345.44 162.56 180)
+		(at 345.44 147.32 180)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify right bottom))
-		(uuid "90efb6b9-9924-5f09-bebb-262f17d5cb8c"))
+		(uuid "68b25ba6-1942-5d20-915d-92032110532e"))
 	(wire
 		(pts
-			(xy 353.06 170.18)
-			(xy 345.44 170.18))
+			(xy 353.06 154.94)
+			(xy 345.44 154.94))
 		(stroke
 			(width 0)
 			(type default))
-		(uuid "dca708eb-eb62-5137-80b0-bcad44d6a8d1"))
+		(uuid "9b0dbee7-3771-5482-bd46-657340f7db15"))
 	(label "G34_EXTREQ"
-		(at 345.44 170.18 180)
+		(at 345.44 154.94 180)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify right bottom))
-		(uuid "ae0153b7-e3bc-5ec4-9348-1d79e12f4e54"))
+		(uuid "2fc95d02-54ce-56d4-97af-616b261acc71"))
 	(wire
 		(pts
-			(xy 353.06 165.1)
-			(xy 345.44 165.1))
+			(xy 353.06 149.86)
+			(xy 345.44 149.86))
 		(stroke
 			(width 0)
 			(type default))
-		(uuid "3d5457db-a250-5a5d-ad1f-9e8625f6f902"))
+		(uuid "d02594fa-3280-59a3-9f34-3b9eded623dc"))
 	(label "G21_SDA"
-		(at 345.44 165.1 180)
+		(at 345.44 149.86 180)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify right bottom))
-		(uuid "966e9735-a0fa-57ba-81f8-3264788e3fa4"))
+		(uuid "fa4e90b6-13d3-5403-aa64-e7b00c7a5a79"))
 	(wire
 		(pts
-			(xy 378.46 165.1)
-			(xy 386.08 165.1))
+			(xy 378.46 149.86)
+			(xy 386.08 149.86))
 		(stroke
 			(width 0)
 			(type default))
-		(uuid "6f7bab2e-3217-5d45-bd24-18f067b0ca81"))
+		(uuid "a922f1cc-8379-58fd-be25-335db12d19db"))
 	(label "G22_SCL"
-		(at 386.08 165.1 0)
+		(at 386.08 149.86 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "f41fa805-ec53-512f-8198-e5471375d0fc"))
+		(uuid "936e1c61-5212-5526-be9b-aba9de4139a1"))
+	(wire
+		(pts
+			(xy 378.46 139.7)
+			(xy 386.08 139.7))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "45844257-1648-5528-968b-f6e8102c6f5b"))
+	(label "COREINK_BAT"
+		(at 386.08 139.7 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "cb753188-b451-525d-9bf1-544ebc2040c8"))
+	(wire
+		(pts
+			(xy 378.46 142.24)
+			(xy 386.08 142.24))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "4d7be605-b9a7-5278-a8c4-b4a88cb95f6e"))
+	(label "COREINK_5VOUT"
+		(at 386.08 142.24 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "fccbb64b-f4b6-5d09-a457-f4a428bab9c5"))
+	(wire
+		(pts
+			(xy 378.46 144.78)
+			(xy 386.08 144.78))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "c03860b2-c1df-55eb-8883-4bd9a93ce5f9"))
+	(label "COREINK_3V3"
+		(at 386.08 144.78 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "a4ff37c9-862d-5fad-bf99-d3a3ba2d7cbd"))
+	(wire
+		(pts
+			(xy 378.46 147.32)
+			(xy 386.08 147.32))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "30612154-412a-5baf-912e-9836bd0265bb"))
+	(label "G14_CHGHI"
+		(at 386.08 147.32 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "cc2f8675-3a88-5db9-8585-01f452bf4e14"))
+	(wire
+		(pts
+			(xy 378.46 152.4)
+			(xy 386.08 152.4))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "2d66c833-6112-5609-a549-0d613d400f2f"))
+	(label "G36_VMETER"
+		(at 386.08 152.4 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "5dbb1af2-c09a-504e-8843-cd58929819c0"))
 	(wire
 		(pts
 			(xy 378.46 154.94)
@@ -10841,13 +10922,13 @@
 			(width 0)
 			(type default))
 		(uuid "cda8f69d-a941-5070-b3f8-a43ef7b5c534"))
-	(label "COREINK_BAT"
+	(label "G26_REQ"
 		(at 386.08 154.94 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "2f4cfc50-1e5a-5020-a758-993da1f7f521"))
+		(uuid "4991e02c-8c74-5261-9472-9d03a30094f1"))
 	(wire
 		(pts
 			(xy 378.46 157.48)
@@ -10856,176 +10937,783 @@
 			(width 0)
 			(type default))
 		(uuid "5e77a434-6709-5ab7-9e69-7ac3372dcc6c"))
-	(label "COREINK_5VOUT"
+	(label "G25_CHG"
 		(at 386.08 157.48 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "3bb5b205-a023-5eea-ae3e-63b561f08730"))
-	(wire
-		(pts
-			(xy 378.46 160.02)
-			(xy 386.08 160.02))
-		(stroke
-			(width 0)
-			(type default))
-		(uuid "d5c4f5c7-753f-577e-83ca-a4f394583aff"))
-	(label "COREINK_3V3"
-		(at 386.08 160.02 0)
-		(effects
-			(font
-				(size 1.27 1.27))
-			(justify left bottom))
-		(uuid "73863714-d74c-5cc5-be5a-b9ed021f96cb"))
-	(wire
-		(pts
-			(xy 378.46 162.56)
-			(xy 386.08 162.56))
-		(stroke
-			(width 0)
-			(type default))
-		(uuid "dd4c43ee-5117-519d-bba7-518a8bdb045c"))
-	(label "G14_CHGHI"
-		(at 386.08 162.56 0)
-		(effects
-			(font
-				(size 1.27 1.27))
-			(justify left bottom))
-		(uuid "3f3bac8b-c8a9-50d1-b692-2fc979199d1a"))
-	(wire
-		(pts
-			(xy 378.46 167.64)
-			(xy 386.08 167.64))
-		(stroke
-			(width 0)
-			(type default))
-		(uuid "a6f3522c-046d-5f07-b65d-b49bbdeac694"))
-	(label "G36_VMETER"
-		(at 386.08 167.64 0)
-		(effects
-			(font
-				(size 1.27 1.27))
-			(justify left bottom))
-		(uuid "6e6730f6-e57f-54db-89b7-440a3f8c9947"))
-	(wire
-		(pts
-			(xy 378.46 170.18)
-			(xy 386.08 170.18))
-		(stroke
-			(width 0)
-			(type default))
-		(uuid "171498cd-e0dc-5ac3-bdd7-f54f2afce843"))
-	(label "G26_REQ"
-		(at 386.08 170.18 0)
-		(effects
-			(font
-				(size 1.27 1.27))
-			(justify left bottom))
-		(uuid "a1c080b0-a540-5ed8-80d4-a8fd6aa7f8dc"))
-	(wire
-		(pts
-			(xy 378.46 172.72)
-			(xy 386.08 172.72))
-		(stroke
-			(width 0)
-			(type default))
-		(uuid "72e94078-4276-5f10-8895-6ccb5ed36e6c"))
-	(label "G25_CHG"
-		(at 386.08 172.72 0)
-		(effects
-			(font
-				(size 1.27 1.27))
-			(justify left bottom))
-		(uuid "69a8e62c-5d52-5e00-b345-06fc1a12eb6e"))
+		(uuid "39a1e570-7639-55c6-8ab4-e3c88422f2f0"))
 	(text "Firmware interface (CoreInk ESP32):"
 		(exclude_from_sim no)
-		(at 330.2 193.04 0)
+		(at 330.2 168.91 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "584d38d5-b388-5fa7-914d-8b89f5a293de"))
+		(uuid "c68c8f32-792c-5a92-bf48-ddd27ae86e19"))
 	(text "G13  P1 data in (UART RX, not inverted)"
 		(exclude_from_sim no)
-		(at 330.2 195.58 0)
+		(at 330.2 171.45 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "59b7a108-f2d3-5877-8ce9-7d5f167e1b05"))
+		(uuid "cfc2a182-a86f-5c99-bcae-5cc1155443a6"))
 	(text "G26  request data (high = request)"
 		(exclude_from_sim no)
-		(at 330.2 198.12 0)
+		(at 330.2 173.99 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "4cc8a96d-597f-54c5-96e7-6605ca6b6b65"))
+		(uuid "d3594be8-daeb-5442-ab87-9e1644bfc6d6"))
 	(text "G34  existing reader requests (in)"
 		(exclude_from_sim no)
-		(at 330.2 200.66 0)
+		(at 330.2 176.53 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "7d9a6983-1bc5-54ee-ac05-6469f4003c93"))
+		(uuid "6ad458e0-6f9e-5639-a79b-d0bfd4377433"))
 	(text "G36  meter 5 V x 0.405 (ADC)"
 		(exclude_from_sim no)
-		(at 330.2 203.2 0)
+		(at 330.2 179.07 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "bc7ff89f-43b8-5dd3-80c4-7abfcbc0ebce"))
+		(uuid "211728a5-e9e4-585c-b38b-cf6a0b2f5844"))
 	(text "G25  P1 charging on (high)"
 		(exclude_from_sim no)
-		(at 330.2 205.74 0)
+		(at 330.2 181.61 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "b834f4c0-111d-53d4-a272-717ee83eb622"))
+		(uuid "4d50d6cc-f363-57db-a5c9-07de45156ef5"))
 	(text "G14  charge current 120 mA (high) / 60 mA"
 		(exclude_from_sim no)
-		(at 330.2 208.28 0)
+		(at 330.2 184.15 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "f9f70bdc-ae4e-5b34-aa4a-16fb862d342d"))
+		(uuid "f627f2aa-4495-52ad-9c42-c4864d0ed617"))
 	(text "BAT  CoreInk battery (charged by U3)"
 		(exclude_from_sim no)
-		(at 330.2 210.82 0)
+		(at 330.2 186.69 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "72b7d001-89fe-5987-8448-0f55f25b916b"))
+		(uuid "86894b25-07b9-52ab-99bd-18d883591290"))
 	(text "5V_OUT  CoreInk 5 V, feeds V5 via D2"
 		(exclude_from_sim no)
-		(at 330.2 213.36 0)
+		(at 330.2 189.23 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "22cb581a-acc7-5806-93d3-505de6bf836e"))
-	(text "3V3  CoreInk 3.3 V, powers U4"
+		(uuid "0fbbdb33-1494-5c10-920e-934b25fb4e44"))
+	(text "3V3  CoreInk 3.3 V: powers U4, switches Q12/Q14"
 		(exclude_from_sim no)
-		(at 330.2 215.9 0)
+		(at 330.2 191.77 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "f588baf8-ef47-56ac-8909-e8fa3949b8d5"))
+		(uuid "f25320ff-f6fb-58fc-b33d-50ba0426491a"))
 	(text "G21/G22  I2C (shared with the RTC): LED dimmer U5"
 		(exclude_from_sim no)
-		(at 330.2 218.44 0)
+		(at 330.2 194.31 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "dcd2b5a8-d0fe-5bc3-9b7e-d10c0cfe951a"))
+		(uuid "f2f9c4de-b241-5db6-bd1d-31920b59f60a"))
+	(symbol
+		(lib_id "Device:R")
+		(at 340.36 204.47 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "328060e3-3c27-5624-ac99-45234dbdfc47")
+		(property "Reference" "R35"
+			(at 337.82 203.84 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify right)))
+		(property "Value" "100k"
+			(at 337.82 206.38 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify right)))
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 340.36 204.47 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 340.36 204.47 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "LCSC" "C25803"
+			(at 340.36 204.47 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "a264b8b5-d2f7-56af-a5a2-fcc8986e8f6c"))
+		(pin "2"
+			(uuid "1d923b00-27bd-5579-a1fa-328380d02667"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "R35")
+					(unit 1)))))
+	(symbol
+		(lib_id "Transistor_FET:AO3401A")
+		(at 345.44 210.82 0)
+		(mirror x)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "fbffbac5-23d2-593e-b7a2-ee40a2df7f78")
+		(property "Reference" "Q13"
+			(at 350.52 210.19 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Value" "AO3401A"
+			(at 350.52 212.72 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 345.44 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 345.44 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "LCSC" "C15127"
+			(at 345.44 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "60a3fe67-5643-596a-bb2b-24d5d029ead5"))
+		(pin "2"
+			(uuid "1b8773fa-60ae-553a-98c6-b5658217ecdf"))
+		(pin "3"
+			(uuid "9bacf3f3-6081-5a04-ae2b-a677fc71ecda"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "Q13")
+					(unit 1)))))
+	(symbol
+		(lib_id "Transistor_FET:2N7002")
+		(at 337.82 218.44 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "184a6609-1c8b-57b0-bdd0-bd2e9849885d")
+		(property "Reference" "Q12"
+			(at 342.9 217.81 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Value" "2N7002"
+			(at 342.9 220.34 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 337.82 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 337.82 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "LCSC" "C8545"
+			(at 337.82 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "53379ccb-72fa-5c7a-8733-e3f361e4df32"))
+		(pin "2"
+			(uuid "a252cfeb-2acd-514a-88b4-a0908769bdfe"))
+		(pin "3"
+			(uuid "03263689-a91a-56a1-9e65-2abf2a21c27d"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "Q12")
+					(unit 1)))))
+	(wire
+		(pts
+			(xy 340.36 200.66)
+			(xy 347.98 200.66))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "1e4cb576-3a5b-5aa6-86c0-1b4b9427fa44"))
+	(wire
+		(pts
+			(xy 347.98 200.66)
+			(xy 347.98 205.74))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "613c1837-df85-57be-98ba-abdc221b630e"))
+	(symbol
+		(lib_id "p1base:VMETER")
+		(at 347.98 200.66 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "79c5dd23-9b10-537f-b1eb-d72dc81fb264")
+		(property "Reference" "#PWR056"
+			(at 347.98 200.66 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Value" "VMETER"
+			(at 347.98 196.215 0)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "Footprint" ""
+			(at 347.98 200.66 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 347.98 200.66 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "8e6169ff-674e-5815-b397-2926f195b5d1"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "#PWR056")
+					(unit 1)))))
+	(wire
+		(pts
+			(xy 340.36 208.28)
+			(xy 340.36 210.82))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "a4d0e59d-3c89-523e-89ff-f9842ad64dfe"))
+	(wire
+		(pts
+			(xy 340.36 213.36)
+			(xy 340.36 210.82))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "95bffbcb-848f-51ec-b5dc-50467fa471a7"))
+	(label "Q13_G"
+		(at 340.36 210.82 180)
+		(effects
+			(font
+				(size 1 1))
+			(justify right bottom))
+		(uuid "9ab94868-b5fa-579c-a5e1-01948c696cf7"))
+	(symbol
+		(lib_id "power:GND")
+		(at 340.36 223.52 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "18e4e9d2-3016-55e2-9084-a55150c25087")
+		(property "Reference" "#PWR057"
+			(at 340.36 223.52 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Value" "GND"
+			(at 340.36 227.965 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Footprint" ""
+			(at 340.36 223.52 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 340.36 223.52 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "270928c8-2cca-562f-8938-922eabc83e6f"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "#PWR057")
+					(unit 1)))))
+	(label "VMETER_SW"
+		(at 347.98 215.9 0)
+		(effects
+			(font
+				(size 1 1))
+			(justify left bottom))
+		(uuid "16491caa-59da-52dd-b67a-e187e03c23c0"))
+	(wire
+		(pts
+			(xy 332.74 218.44)
+			(xy 332.74 228.6))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "3ce19f17-bb09-5de6-bad3-f5d4b6ce6d11"))
+	(symbol
+		(lib_id "Device:R")
+		(at 368.3 204.47 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "649f317a-8b33-5bf7-bbc2-2a42a4222d01")
+		(property "Reference" "R36"
+			(at 365.76 203.84 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify right)))
+		(property "Value" "100k"
+			(at 365.76 206.38 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify right)))
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 368.3 204.47 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 368.3 204.47 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "LCSC" "C25803"
+			(at 368.3 204.47 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "150b1aff-7495-5981-abc4-6613d5f7459d"))
+		(pin "2"
+			(uuid "87723da2-1f3c-5f79-b34f-7724871602c6"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "R36")
+					(unit 1)))))
+	(symbol
+		(lib_id "Transistor_FET:AO3401A")
+		(at 373.38 210.82 0)
+		(mirror x)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "98074548-fac3-59a0-b9b7-5d0e1c6b97cd")
+		(property "Reference" "Q15"
+			(at 378.46 210.19 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Value" "AO3401A"
+			(at 378.46 212.72 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 373.38 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 373.38 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "LCSC" "C15127"
+			(at 373.38 210.82 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "9a2aa4be-d922-5b47-b14b-fa352bdcf189"))
+		(pin "2"
+			(uuid "848c5454-3dc4-5ec7-add6-5ae08ef3bd25"))
+		(pin "3"
+			(uuid "c761d8bd-4512-5329-9203-191b854fb309"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "Q15")
+					(unit 1)))))
+	(symbol
+		(lib_id "Transistor_FET:2N7002")
+		(at 365.76 218.44 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "e30f7ca7-f3fd-5a52-8902-fbfb9b067908")
+		(property "Reference" "Q14"
+			(at 370.84 217.81 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Value" "2N7002"
+			(at 370.84 220.34 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 365.76 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 365.76 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "LCSC" "C8545"
+			(at 365.76 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "24efe7cb-d7e7-5b5c-bfb7-1edc82cb9651"))
+		(pin "2"
+			(uuid "f4b657c9-db08-546c-9a26-7d67edc7bf6b"))
+		(pin "3"
+			(uuid "b2a91d8d-6cec-5a05-885f-2daa1bdf0bf8"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "Q14")
+					(unit 1)))))
+	(wire
+		(pts
+			(xy 368.3 200.66)
+			(xy 375.92 200.66))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "a6462784-edea-553d-972c-3ca3e828c37e"))
+	(wire
+		(pts
+			(xy 375.92 200.66)
+			(xy 375.92 205.74))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "aa840d70-52b4-552f-88df-de8322430762"))
+	(label "EXT_REQ"
+		(at 375.92 200.66 0)
+		(effects
+			(font
+				(size 1 1))
+			(justify left bottom))
+		(uuid "0aa8ba65-b4de-5bf3-89f5-7082899a7645"))
+	(wire
+		(pts
+			(xy 368.3 208.28)
+			(xy 368.3 210.82))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "0f74551a-9770-57f2-ab0d-7fe6a80ca7fa"))
+	(wire
+		(pts
+			(xy 368.3 213.36)
+			(xy 368.3 210.82))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "ac022ad8-7d8d-5b6d-89e1-2fe60170e13c"))
+	(label "Q15_G"
+		(at 368.3 210.82 180)
+		(effects
+			(font
+				(size 1 1))
+			(justify right bottom))
+		(uuid "141b465c-f428-5847-9558-28b3b3ca4589"))
+	(symbol
+		(lib_id "power:GND")
+		(at 368.3 223.52 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "4a2fb42e-7bba-589b-a33e-8bd1fe942501")
+		(property "Reference" "#PWR058"
+			(at 368.3 223.52 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Value" "GND"
+			(at 368.3 227.965 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Footprint" ""
+			(at 368.3 223.52 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 368.3 223.52 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "27ff7e48-31a9-556b-aeb3-bdde5a8e4580"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "#PWR058")
+					(unit 1)))))
+	(label "EXT_REQ_SW"
+		(at 375.92 215.9 0)
+		(effects
+			(font
+				(size 1 1))
+			(justify left bottom))
+		(uuid "64bc320f-3bb2-56b3-80c2-0efbfa70dcc1"))
+	(wire
+		(pts
+			(xy 360.68 218.44)
+			(xy 360.68 228.6))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "e8e2fc2f-3b1e-5fa8-9beb-d0c70973f99b"))
+	(wire
+		(pts
+			(xy 332.74 228.6)
+			(xy 360.68 228.6))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "5c66eef6-8bd1-51f2-99ed-464ea2089fa2"))
+	(wire
+		(pts
+			(xy 360.68 228.6)
+			(xy 383.54 228.6))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "ad18281a-8136-5214-beb9-b9a196b092f6"))
+	(label "COREINK_3V3"
+		(at 383.54 228.6 0)
+		(effects
+			(font
+				(size 1 1))
+			(justify left bottom))
+		(uuid "b6661e7e-1acf-5e24-a39a-e36c6e9a846d"))
+	(symbol
+		(lib_id "Device:R")
+		(at 391.16 214.63 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a06b4222-52d4-5d47-b520-a54705702264")
+		(property "Reference" "R37"
+			(at 393.7 214 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Value" "4k7"
+			(at 393.7 216.53 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(justify left)))
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 391.16 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 391.16 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "LCSC" "C23162"
+			(at 391.16 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "f404874f-3bcb-5270-bdc8-aae4bc61653d"))
+		(pin "2"
+			(uuid "3e48271f-da7f-50ac-809e-9abdb0745c9a"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "R37")
+					(unit 1)))))
+	(wire
+		(pts
+			(xy 391.16 210.82)
+			(xy 391.16 208.28))
+		(stroke
+			(width 0)
+			(type default))
+		(uuid "f602b8e9-740c-550b-b9bd-8d730e64d4b2"))
+	(label "COREINK_3V3"
+		(at 391.16 208.28 90)
+		(effects
+			(font
+				(size 1 1))
+			(justify left bottom))
+		(uuid "049e8d87-5cff-5090-a8b6-8ee2a0ad4b83"))
+	(symbol
+		(lib_id "power:GND")
+		(at 391.16 218.44 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "4cf3ce20-3dbb-5c35-bf41-adea66a445e9")
+		(property "Reference" "#PWR059"
+			(at 391.16 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Value" "GND"
+			(at 391.16 222.885 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Footprint" ""
+			(at 391.16 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(property "Datasheet" ""
+			(at 391.16 218.44 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
+		(pin "1"
+			(uuid "74570f5f-9f62-534d-8a66-355170aaccc6"))
+		(instances
+			(project "needforheat-p1-base-hardware"
+				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
+					(reference "#PWR059")
+					(unit 1)))))
+	(text "Q13/Q15 feed the G36/G34 dividers only while the"
+		(exclude_from_sim no)
+		(at 330.2 234.95 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "51f6c3a6-ae1a-5e04-9c04-9f04ed73f7d6"))
+	(text "CoreInk's 3V3 is on: nothing flows into a switched-off"
+		(exclude_from_sim no)
+		(at 330.2 237.49 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "401cc952-c889-532f-9f4e-86f9a6457469"))
+	(text "ESP32. R37 (4k7): discharges 3V3 after power-off."
+		(exclude_from_sim no)
+		(at 330.2 240.03 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "e6ceb631-a436-536a-8e32-b306a5e585a2"))
 	(rectangle
 		(start 15.24 246.38)
 		(end 190.5 284.48)
@@ -11108,8 +11796,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "79c5dd23-9b10-537f-b1eb-d72dc81fb264")
-		(property "Reference" "#PWR056"
+		(uuid "7cb29b26-fc7d-5b68-90bf-239b0f2c29ae")
+		(property "Reference" "#PWR060"
 			(at 27.94 264.16 0)
 			(effects
 				(font
@@ -11133,11 +11821,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "8e6169ff-674e-5815-b397-2926f195b5d1"))
+			(uuid "7988a7fb-5fbf-510e-823f-99996d8b9660"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#PWR056")
+					(reference "#PWR060")
 					(unit 1)))))
 	(symbol
 		(lib_id "Connector:TestPoint")
@@ -11202,8 +11890,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "18e4e9d2-3016-55e2-9084-a55150c25087")
-		(property "Reference" "#PWR057"
+		(uuid "aca545df-a7bb-5be5-9b26-b89010871d3f")
+		(property "Reference" "#PWR061"
 			(at 48.26 264.16 0)
 			(effects
 				(font
@@ -11227,11 +11915,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "270928c8-2cca-562f-8938-922eabc83e6f"))
+			(uuid "374ec8c7-6622-55bd-bcd4-e72bf456b7ab"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#PWR057")
+					(reference "#PWR061")
 					(unit 1)))))
 	(symbol
 		(lib_id "Connector:TestPoint")
@@ -11504,8 +12192,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "4a2fb42e-7bba-589b-a33e-8bd1fe942501")
-		(property "Reference" "#PWR058"
+		(uuid "4816af1a-9990-5a16-921b-42183fe360ef")
+		(property "Reference" "#PWR062"
 			(at 144.78 264.16 0)
 			(effects
 				(font
@@ -11530,11 +12218,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "27ff7e48-31a9-556b-aeb3-bdde5a8e4580"))
+			(uuid "bae68f8d-7428-5a64-9c24-441c58978d58"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#PWR058")
+					(reference "#PWR062")
 					(unit 1)))))
 	(symbol
 		(lib_id "Mechanical:MountingHole")
@@ -11666,8 +12354,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "3947b39c-0940-58fb-a0a0-214e1bef5fe9")
-		(property "Reference" "#FLG059"
+		(uuid "ca92bfc6-c80a-544f-a736-cf5a023742b2")
+		(property "Reference" "#FLG063"
 			(at 96.52 276.86 0)
 			(effects
 				(font
@@ -11691,11 +12379,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "ebe1c2fe-f97a-53d0-800a-4153da6e26c2"))
+			(uuid "1069a2cb-4b3f-5492-ba55-f48f14baffe3"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#FLG059")
+					(reference "#FLG063")
 					(unit 1)))))
 	(wire
 		(pts
@@ -11713,8 +12401,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "7cb29b26-fc7d-5b68-90bf-239b0f2c29ae")
-		(property "Reference" "#PWR060"
+		(uuid "ddf9069c-0690-57e0-a7e0-c028e7def796")
+		(property "Reference" "#PWR064"
 			(at 105.41 276.86 0)
 			(effects
 				(font
@@ -11739,11 +12427,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "7988a7fb-5fbf-510e-823f-99996d8b9660"))
+			(uuid "4fc7e88f-502b-5ba9-b4db-5b73cf0ada2d"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#PWR060")
+					(reference "#PWR064")
 					(unit 1)))))
 	(symbol
 		(lib_id "power:PWR_FLAG")
@@ -11753,8 +12441,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "375904c8-8ea1-5b09-bd9d-b55c77c6929f")
-		(property "Reference" "#FLG061"
+		(uuid "b84ff625-9814-5f0b-80bb-afe6e20367d4")
+		(property "Reference" "#FLG065"
 			(at 114.3 276.86 0)
 			(effects
 				(font
@@ -11778,11 +12466,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "6875030b-396c-58bc-85ee-32dcdb9c771b"))
+			(uuid "000273a7-e842-51f6-b5b7-008d61e99462"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#FLG061")
+					(reference "#FLG065")
 					(unit 1)))))
 	(wire
 		(pts
@@ -11800,8 +12488,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "4816af1a-9990-5a16-921b-42183fe360ef")
-		(property "Reference" "#PWR062"
+		(uuid "f43a4493-a875-5991-adbc-edc2b82002a5")
+		(property "Reference" "#PWR066"
 			(at 123.19 276.86 0)
 			(effects
 				(font
@@ -11825,11 +12513,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "bae68f8d-7428-5a64-9c24-441c58978d58"))
+			(uuid "65aecef1-98b8-5588-ae2c-036add61a1cf"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#PWR062")
+					(reference "#PWR066")
 					(unit 1)))))
 	(symbol
 		(lib_id "power:PWR_FLAG")
@@ -11839,8 +12527,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "ca92bfc6-c80a-544f-a736-cf5a023742b2")
-		(property "Reference" "#FLG063"
+		(uuid "c7a4af17-5361-59bf-8b80-aa20ac8465f0")
+		(property "Reference" "#FLG067"
 			(at 132.08 276.86 0)
 			(effects
 				(font
@@ -11864,11 +12552,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "1069a2cb-4b3f-5492-ba55-f48f14baffe3"))
+			(uuid "79b712cb-4512-5905-bf07-4be82f3ad800"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#FLG063")
+					(reference "#FLG067")
 					(unit 1)))))
 	(wire
 		(pts
@@ -11886,8 +12574,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "ddf9069c-0690-57e0-a7e0-c028e7def796")
-		(property "Reference" "#PWR064"
+		(uuid "0e738b92-8cb0-538e-b2c9-7da56d06bc3f")
+		(property "Reference" "#PWR068"
 			(at 140.97 276.86 0)
 			(effects
 				(font
@@ -11911,11 +12599,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "4fc7e88f-502b-5ba9-b4db-5b73cf0ada2d"))
+			(uuid "ec646bbf-fe8c-513f-bce1-2dd81b64b740"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#PWR064")
+					(reference "#PWR068")
 					(unit 1)))))
 	(symbol
 		(lib_id "power:PWR_FLAG")
@@ -11925,8 +12613,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "b84ff625-9814-5f0b-80bb-afe6e20367d4")
-		(property "Reference" "#FLG065"
+		(uuid "e7731bc3-b10e-5fba-8344-9cffac9d88c2")
+		(property "Reference" "#FLG069"
 			(at 149.86 276.86 0)
 			(effects
 				(font
@@ -11950,11 +12638,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "000273a7-e842-51f6-b5b7-008d61e99462"))
+			(uuid "8d9bfa1d-963a-524e-9eaf-00c8a14e7ae4"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#FLG065")
+					(reference "#FLG069")
 					(unit 1)))))
 	(wire
 		(pts
@@ -11979,8 +12667,8 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(uuid "32515d22-9cf8-5472-8377-85c3c18b6fb7")
-		(property "Reference" "#FLG066"
+		(uuid "6e67ab5d-61dd-5e37-97c5-da5922b989ce")
+		(property "Reference" "#FLG070"
 			(at 167.64 276.86 0)
 			(effects
 				(font
@@ -12004,11 +12692,11 @@
 					(size 1.27 1.27))
 				(hide yes)))
 		(pin "1"
-			(uuid "19d55c87-7f75-5275-94d1-960cf568f3e4"))
+			(uuid "61d09d0e-4c52-5993-8cf8-8b8ac34bab8d"))
 		(instances
 			(project "needforheat-p1-base-hardware"
 				(path "/9a70e74c-dfee-5276-86f8-7ff61c7aa02c"
-					(reference "#FLG066")
+					(reference "#FLG070")
 					(unit 1)))))
 	(wire
 		(pts
@@ -12049,14 +12737,22 @@
 				(size 1.27 1.27))
 			(justify left bottom))
 		(uuid "92f57f63-d4aa-53c6-bc89-8a3baafd3c70"))
-	(text "Design rationale, calculations and simulations: docs/design-v3.md."
+	(text "     2026-12  G36/G34 dividers switched by the CoreInk's 3V3, bleeder on 3V3 (no back-feed when it is off)."
 		(exclude_from_sim no)
 		(at 193.04 262.89 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "a14e567a-2b97-5646-9a9b-d578310378af"))
+		(uuid "5141b9c4-a099-5f38-9f02-3d698c0f05eb"))
+	(text "Design rationale, calculations and simulations: docs/design-v3.md."
+		(exclude_from_sim no)
+		(at 193.04 265.43 0)
+		(effects
+			(font
+				(size 1.27 1.27))
+			(justify left bottom))
+		(uuid "5ab9ad65-fb21-5ad4-a6e8-3f4f312bf1a0"))
 	(text "     2026-11  LED dimmer (I2C); one green LED per socket (data from the meter, data to the reader)."
 		(exclude_from_sim no)
 		(at 193.04 260.35 0)
@@ -12067,12 +12763,12 @@
 		(uuid "1d227c3f-d6ad-541b-b1ec-6c3e58965a8c"))
 	(text "DNP = not fitted (R6, R15)."
 		(exclude_from_sim no)
-		(at 193.04 265.43 0)
+		(at 193.04 267.97 0)
 		(effects
 			(font
 				(size 1.27 1.27))
 			(justify left bottom))
-		(uuid "b8940881-d676-5865-aa8e-318a02665a32"))
+		(uuid "7616bb60-ce53-5069-b7dd-411e062d078c"))
 	(junction
 		(at 274.32 213.36)
 		(diameter 0)
@@ -12099,6 +12795,11 @@
 		(color 0 0 0 0)
 		(uuid "1ac6db59-2584-528b-9c53-d06cec11485d"))
 	(junction
+		(at 340.36 210.82)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "257c29b6-0e62-5c7a-b1b9-696d14f5f0c5"))
+	(junction
 		(at 264.16 195.58)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -12124,10 +12825,20 @@
 		(color 0 0 0 0)
 		(uuid "4c9c8074-260b-55dd-b82f-bd3716361b6d"))
 	(junction
+		(at 347.98 200.66)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4859871b-88f4-5bfe-87d3-232dd9b0876b"))
+	(junction
 		(at 365.76 93.98)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "405c14ab-f838-5972-a5cc-64d84641edeb"))
+	(junction
+		(at 360.68 228.6)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "37871343-8d23-5b1d-b37c-3a4aef4238bb"))
 	(junction
 		(at 386.08 88.9)
 		(diameter 0)
@@ -12189,11 +12900,6 @@
 		(color 0 0 0 0)
 		(uuid "f314c782-2b99-55d9-ad66-2b0a3c5b706b"))
 	(junction
-		(at 116.84 35.56)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "1459f0c1-4f90-575e-bcef-94a889be494a"))
-	(junction
 		(at 144.78 196.85)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -12208,11 +12914,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "f94830d5-4e18-56d2-9bf2-b5df10f7a9a4"))
-	(junction
-		(at 144.78 185.42)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "a82e79eb-d63c-5d97-ae93-4a967417d245"))
 	(junction
 		(at 373.38 63.5)
 		(diameter 0)
@@ -12243,6 +12944,11 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "d470a3ee-814d-52ff-9d7a-50397b01b1dd"))
+	(junction
+		(at 368.3 210.82)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "533476fb-8bd9-58d8-9605-82ae33c61455"))
 	(junction
 		(at 149.86 185.42)
 		(diameter 0)

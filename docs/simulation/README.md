@@ -19,23 +19,27 @@ DSMR: the request must be ≥ 4.0 V to make the meter send. The existing reader 
 | Case | Request at meter (J2 pin 2) [V] | ≥ 4.0 V? | G34 [V] | G36 [V] |
 |---|---:|:---:|---:|---:|
 | DSMR 5, CoreInk requests (G26 high) | 4.73 | yes | 0.00 | 2.02 |
-| DSMR 5, existing reader requests | 4.73 | yes | 2.79 | 2.02 |
-| DSMR 5, both request | 4.73 | yes | 2.79 | 2.02 |
+| DSMR 5, existing reader requests | 4.73 | yes | 2.73 | 2.02 |
+| DSMR 5, both request | 4.73 | yes | 2.73 | 2.02 |
 | DSMR 5, nobody requests | 0.00 | – (idle) | 0.00 | 2.02 |
-| DSMR 2/3, CoreInk on, requests | 4.71 | yes | 0.00 | 0.00 |
-| DSMR 2/3, CoreInk off, reader requests | 3.49 | **no** (see note) | 2.18 | 0.00 |
-| DSMR 5, reader requests with weak 4.5 V output (1 k) | 4.73 | yes | 2.51 | 2.02 |
+| DSMR 2/3, CoreInk on, requests | 4.71 | yes | 0.00 | -0.00 |
+| DSMR 2/3, CoreInk off, reader requests | 3.48 | **no** (see note) | 0.00 | -0.00 |
+| DSMR 5, CoreInk off, reader requests | 4.71 | yes | 0.00 | 0.00 |
+| DSMR 5, reader requests with weak 4.5 V output (1 k) | 4.73 | yes | 2.46 | 2.02 |
 
 Note: with a DSMR 2/3 meter and the CoreInk off the BASE has no supply, so the reader's request only reaches the meter through D7 (passive path). With the weak 1 kΩ reader modelled here that gives ≈ 3.5 V, below 4.0 V; a reader with a stiff 5 V output gives ≈ 4.6 V. With the CoreInk on, the active path (Q5 → Q3) restores the full level. Known limitation, see design-v3.md § 4.4 (D7); to be measured with real readers and DSMR 2/3 meters (design-v3.md § 10, items 6 and 7).
 
 D7 leakage with no reader on J3 and our request high (reverse biased D7, about 4.7 V): the leakage flows into EXT_REQ, held low only by R13+R14 and R18+R19. If EXT_REQ_G reaches Q5's threshold (2N7002: 1.0 to 2.5 V), Q5 keeps Q3 on after G26 goes low and the request latches. R13 = 2.2 kΩ and R14 = 20 kΩ keep EXT_REQ_G under 1.0 V up to about 60 µA (a 1N5819WS-class Schottky leaks a few µA at 25 °C, doubling about every 10 °C). Test on the prototype: no reader, pulse G26, warm D7 to about 60 °C, check that TP4 (METER_REQ) drops.
 
-| D7 leakage [µA] | EXT_REQ_G, R13 2.2k / R14 20k [V] | old values R13 10k / R14 100k [V] |
-|---:|---:|---:|
-| 10 | 0.17 | 0.51 |
-| 20 | 0.34 | 1.02 |
-| 40 | 0.67 | 2.04 |
-| 80 | 1.34 | 4.09 |
+Since December 2026 the G34 divider (R18 + R19) is fed through Q15 and is only there while the CoreInk's 3V3 is on (power-off isolation, section 6). With the CoreInk off only R13 + R14 hold EXT_REQ low, so R14 went from 20 kΩ to 15 kΩ: EXT_REQ_G stays under 1.0 V up to about 65 µA in both states. Q5's gate still gets 0.87 × the reader's request.
+
+| D7 leakage [µA] | CoreInk on: R13 2.2k / R14 15k, R18+R19, R36 [V] | CoreInk off: R13 2.2k / R14 15k only [V] | before (16 Nov): R14 20k, R18+R19 always [V] | first values R13 10k / R14 100k [V] |
+|---:|---:|---:|---:|---:|
+| 10 | 0.11 | 0.15 | 0.17 | 0.51 |
+| 20 | 0.23 | 0.30 | 0.34 | 1.02 |
+| 40 | 0.45 | 0.60 | 0.67 | 2.04 |
+| 60 | 0.68 | 0.90 | 1.01 | 3.07 |
+| 80 | 0.91 | 1.20 | 1.34 | 4.09 |
 
 ## 3. Switching on P1 charging
 
@@ -69,3 +73,39 @@ U5 (PCA9633) LED0 at the 190 Hz group PWM switches VLED through Q10 and Q9 (desi
 | 10% | 0.186 | 0.132 | 1 |
 | 2% | 0.071 | 0.052 | 1 |
 | 0% | 0.000 | 0.000 | - |
+
+## 6. CoreInk switched off: back-feed into its 3V3 rail
+
+After a power-off the CoreInk's 3V3 rail (bus pin 3V3, the ESP32's supply) is unpowered and has almost no load: it decays in 5–10 s. Any current that the P1-BASE pushes into an ESP32 pin flows through the pin's protection diode into that rail and can hold it partly up; an ESP32 whose rail and EN do not fall below about 0.6 V may hang or latch half on at the next power-on (design-v3.md § 12, finding A). Model: the ESP32 pins G36 and G34 as protection diodes to the rail, the rail as a resistive load (100 kΩ and 1 MΩ: its real value is unknown, but the slow decay says it is high-ohmic). G13 is driven by U4 (74LVC1G17 on the CoreInk's 3V3): unpowered, its output is high-impedance (Ioff), so no current is modelled there. The reader's request is 5 V behind 1 kΩ.
+
+| Case | Circuit | 3V3 rail, 100 kΩ load [V] | I into G36 [µA] | I into G34 [µA] | 3V3 rail, 1 MΩ load [V] |
+|---|---|---:|---:|---:|---:|
+| DSMR 5 meter 5.0 V, reader idle | v3 Nov 2026 (ungated) | 1.04 | 10.4 | -0.0 | 1.45 |
+| DSMR 5 meter 5.0 V, reader idle | gated, no R37 | 0.00 | 0.0 | -0.0 | 0.00 |
+| DSMR 5 meter 5.0 V, reader idle | gated + R37 4k7 | 0.00 | 0.0 | -0.0 | 0.00 |
+| DSMR 5 meter 5.5 V, reader idle | v3 Nov 2026 (ungated) | 1.18 | 11.8 | -0.0 | 1.65 |
+| DSMR 5 meter 5.5 V, reader idle | gated, no R37 | 0.00 | 0.0 | -0.0 | 1.65 |
+| DSMR 5 meter 5.5 V, reader idle | gated + R37 4k7 | 0.00 | 0.0 | -0.0 | 0.00 |
+| DSMR 5 meter 5.0 V, reader requests | v3 Nov 2026 (ungated) | 1.73 | 0.0 | 17.3 | 2.21 |
+| DSMR 5 meter 5.0 V, reader requests | gated, no R37 | 1.68 | 0.0 | 16.8 | 2.14 |
+| DSMR 5 meter 5.0 V, reader requests | gated + R37 4k7 | 0.00 | 0.0 | 0.0 | 0.00 |
+| DSMR 5 meter 5.5 V, reader requests | v3 Nov 2026 (ungated) | 1.74 | 0.4 | 17.0 | 2.21 |
+| DSMR 5 meter 5.5 V, reader requests | gated, no R37 | 1.70 | 0.8 | 16.1 | 2.14 |
+| DSMR 5 meter 5.5 V, reader requests | gated + R37 4k7 | 0.00 | 0.0 | 0.0 | 0.00 |
+| DSMR 2/3 (no meter supply), reader requests | v3 Nov 2026 (ungated) | 1.73 | -0.0 | 17.3 | 2.21 |
+| DSMR 2/3 (no meter supply), reader requests | gated, no R37 | 1.68 | -0.0 | 16.8 | 2.14 |
+| DSMR 2/3 (no meter supply), reader requests | gated + R37 4k7 | 0.00 | -0.0 | 0.0 | 0.00 |
+
+**Gating alone is not enough.** Q12 and Q14 take their gate from the very rail they protect, so the switch-off is a loop: while back-fed current holds the rail above the 2N7002's threshold, Q14 (or Q12) stays on and keeps feeding it. Without R37 the solver finds that state (≈ 1.7 V, the rows "gated, no R37" with a requesting reader, or with 1 MΩ). With R37 it cannot exist: both dividers together can push at most ≈ 0.1 mA into the rail, which R37 turns into ≤ 0.5 V, below the 2N7002's minimum threshold (1.0 V), so the switches open and the rail falls to 0. **R37 is therefore part of the isolation, not an option.**
+
+![power-off](power-off.png)
+
+Transient: the CoreInk switches off at t = 0 (rail capacitance 22 µF and load 1 MΩ are assumptions; the real rail decayed in 5–10 s without the P1-BASE).
+
+| Circuit | 3V3 after 60 s [V] | Time to fall below 0.6 V [s] |
+|---|---:|---:|
+| v3 Nov 2026 (ungated) | 2.21 | never |
+| gated, no R37 | 2.14 | never |
+| gated + R37 4k7 | 0.00 | 0.18 |
+
+With R37 the rail falls with a time constant of 4.7 kΩ × the rail capacitance (0.1 s for 22 µF) and the bleeder also absorbs leakage that is not modelled (D2's reverse current into 5V_OUT, U4's Ioff). R37 costs 0.70 mA while the CoreInk is on.

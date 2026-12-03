@@ -16,6 +16,7 @@ This document records the requirements, architecture, calculations and design de
   - [4.5 Power from the P1 port](#45-power-from-the-p1-port)
   - [4.6 Indicators and test points](#46-indicators-and-test-points)
   - [4.7 LED dimmer](#47-led-dimmer)
+  - [4.8 Power-off isolation](#48-power-off-isolation)
 - [5. Firmware interface](#5-firmware-interface)
 - [6. Calculations](#6-calculations)
 - [7. Mechanics](#7-mechanics)
@@ -61,7 +62,7 @@ From the [NeedForHeat DataGear paper](https://doi.org/10.48550/arXiv.2509.06927)
             J2 (to meter)                                   J3 (existing reader)
    pin1 5V ─► Q1 reverse prot ─► VMETER ───────────────────► pin1 5V
                                    │  ├─► TVS D1
-                                   │  ├─► R21/R22 ─► G36 (ADC)
+                                   │  ├─► Q13 (on while CoreInk 3V3) ─► R21/R22 ─► G36 (ADC)
                                    │  ├─► Q6 soft-start ─► TP4056 ─► CoreInk BAT   (G25 on, G14 60/120 mA)
                                    └─┬─ BAT54C ◄─ CoreInk 5V_OUT
                                      V5 (≈4.7 V)
@@ -104,8 +105,8 @@ The splitter and the request OR run from the meter's own 5 V, so the existing re
 
 * **Q3 (AO3401A)** switches `V5` (≈ 4.7 V, DSMR requires ≥ 4.0 V) onto the meter's request line. Its gate is pulled low by **Q4** (firmware, G26 high) or **Q5** (the existing reader drives its request high). R9 (100 kΩ) keeps the line low when nobody requests; it is kept high-ohmic so it hardly loads the passive path below.
 * **D7 (1N5819WS)** passes the reader's request straight to the meter. This path needs no power on the BASE at all, which matters for DSMR 2/3 meters with the CoreInk off. It costs one Schottky drop (≈ 0.35 V): a reader with a stiff 5 V request output still delivers ≈ 4.6 V; a reader whose request output has ≈ 1 kΩ source resistance ends up at ≈ 3.6 V (simulated), below the 4.0 V DSMR asks for. With the CoreInk on, the active path (Q5 → Q3) restores the full level, so this only matters for DSMR 2/3 meters with the CoreInk switched off.
-* **R13 (2.2 kΩ) / R14 (20 kΩ)** drive Q5's gate from the reader's request (0.9 × its level). Together with R18 + R19 they hold `EXT_REQ` low at about 19 kΩ when no reader is plugged in, so D7's reverse leakage (while we request, D7 sees about 4.7 V) cannot lift Q5's gate to its threshold and latch the request on: below 1.0 V up to about 60 µA of leakage (design review of 16 November 2026; first values 10 k / 100 k held it only up to about 20 µA). See the [simulation results](simulation/README.md#2-data-request-levels-dc); to test on the prototype (§ 10).
-* **G34** reads, through a 47k/68k divider, whether the existing reader requests data. Because D7 blocks in the other direction, our own request never shows up here.
+* **R13 (2.2 kΩ) / R14 (15 kΩ)** drive Q5's gate from the reader's request (0.87 × its level). They hold `EXT_REQ` low when no reader is plugged in, so D7's reverse leakage (while we request, D7 sees about 4.7 V) cannot lift Q5's gate to its threshold and latch the request on: below 1.0 V up to about 65 µA of leakage, also with the CoreInk off (design review of 16 November 2026; first values 10 k / 100 k held it only up to about 20 µA). R14 was 20 kΩ until December 2026, when the G34 divider, which used to help, became switched (§ 4.8). See the [simulation results](simulation/README.md#2-data-request-levels-dc); to test on the prototype (§ 10).
+* **G34** reads, through a 47k/68k divider, whether the existing reader requests data. Because D7 blocks in the other direction, our own request never shows up here. The divider is fed through Q15, so it is only there while the CoreInk is on (§ 4.8).
 * **Always-on request**: firmware can keep G26 high (also in deep sleep, with GPIO hold). **R15 (0 Ω, not fitted)** forces it in hardware; this is an assembly variant, not a solder job.
 * No LED shows the request itself: LED1 blinking means the meter sends (so someone requests), LED2 blinking means the reader is among the requesters (§ 4.6).
 
@@ -184,6 +185,35 @@ the same board, layout and stencil:
 
 The first prototype order keeps U5, to learn whether dimming is wanted and whether the I²C control works.
 
+### 4.8 Power-off isolation
+
+The NeedForHeat firmware switches the CoreInk off completely between measurements. Its 3V3 rail (bus pin `3V3`, the
+ESP32's supply) then has almost no load: measured, it takes 5–10 s to fall from 3.2 V to 0 V. An ESP32 whose supply and
+EN do not fall below about 0.6 V can hang or latch half on at the next power-on (seen on the CoreInk in December 2026:
+browned out, sometimes only USB could recover it, and the battery ran flat overnight; the firmware now goes into deep
+sleep right after the power-off). Any current the P1-BASE pushes into an ESP32 pin flows through that pin's protection
+diode into the rail and holds it partly up, so a switched-off CoreInk must get **no current at all** from the BASE:
+
+* **G13** is driven by U4, which is powered from the CoreInk's 3V3 (§ 9a item 1): unpowered, its output is
+  high-impedance (74LVC Ioff).
+* **G36 and G34** come from resistor dividers on `VMETER` and on the reader's request (`EXT_REQ`), which are live
+  while the CoreInk is off: about 40 µA into G36 always on DSMR 5, and about 90 µA into G34 while a reader requests (a
+  HomeWizard requests continuously). Simulated, this alone holds the rail at 1.0–2.2 V. Each divider is now fed through
+  a high-side PMOS: **Q13** (`VMETER` → `VMETER_SW` → R21) and **Q15** (`EXT_REQ` → `EXT_REQ_SW` → R18), with
+  **R35/R36** (100 k) holding them off. **Q12/Q14** (2N7002), whose gates are on the CoreInk's 3V3, switch them on. The
+  PMOS body diodes point towards the source, so nothing passes while they are off; with the CoreInk on they drop
+  micro-volts and the dividers read as before.
+* **R37 (4.7 kΩ) from 3V3 to GND** is the bleeder. It is **required**, not optional: Q12/Q14 take their gate from the
+  rail they protect, so without a load on the rail the back-fed current could keep them on and hold the rail at
+  ≈ 1.7 V (simulated). Both dividers together can push at most ≈ 0.1 mA, which R37 turns into ≤ 0.5 V, below the
+  2N7002's minimum threshold (1.0 V): the switches open and the rail falls to 0 in about 0.2 s (22 µF assumed).
+  It also absorbs leakage that is not switched (D2's reverse current into `5V_OUT`, U4's Ioff). R37 draws 0.70 mA
+  from the CoreInk while it is on.
+* Other bus pins: G26, G25 and G14 only see pull-downs; G21/G22 only meet U5's open-drain I²C pins (the pull-ups
+  are the CoreInk's own, to its 3V3); `BAT` is only charged while G25 is high; `5V_OUT` only sees D2's reverse leakage.
+
+Simulation: [simulation/README.md § 6](simulation/README.md#6-coreink-switched-off-back-feed-into-its-3v3-rail).
+
 ## 5. Firmware interface
 
 | CoreInk pin | Direction | Function | Notes |
@@ -192,10 +222,10 @@ The first prototype order keeps U5, to learn whether dimming is wanted and wheth
 | G26 | out | data request | high = request; pull-down on the BASE |
 | G25 | out | P1 charging on | high = on; pull-down |
 | G14 | out | charge current | high = 120 mA, low = 60 mA; pull-down |
-| G36 | in (ADC1_CH0) | meter 5 V | V<sub>G36</sub> = V<sub>METER</sub> × 68/168 = 0.405 × V<sub>METER</sub>; use 11 dB attenuation |
-| G34 | in (ADC1_CH6 / digital) | existing reader requests | V<sub>G34</sub> = V<sub>REQ</sub> × 68/115; > 1.5 V = requesting |
+| G36 | in (ADC1_CH0) | meter 5 V | V<sub>G36</sub> = V<sub>METER</sub> × 68/168 = 0.405 × V<sub>METER</sub>; use 11 dB attenuation; divider fed through Q13 (§ 4.8) |
+| G34 | in (ADC1_CH6 / digital) | existing reader requests | V<sub>G34</sub> = V<sub>REQ</sub> × 68/115; > 1.5 V = requesting; divider fed through Q15 (§ 4.8) |
 | G21 / G22 | I²C SDA / SCL | LED dimmer U5 at 0x62 (shared with the CoreInk's RTC at 0x51) | see § 4.7; LEDs at full brightness until set up |
-| GND, BAT, 5V_OUT | power | | 3V3 and 5V_IN are not used |
+| GND, BAT, 5V_OUT, 3V3 | power | | 3V3 powers U4, switches Q12/Q14 and carries the bleeder R37 (0.7 mA); 5V_IN is not used |
 
 Notes for the firmware (design review of 16 November 2026):
 
@@ -205,6 +235,7 @@ Notes for the firmware (design review of 16 November 2026):
 * USB plus P1-BASE plus BatteryBASE could charge at 200 + 120 + 60 mA into the 390 mAh cell: use 60 mA (G14 low) when another source charges too.
 * U5 (PCA9633) also answers at 0x70 (all-call) until MODE1 is written, and at the software-reset address 0x03.
 * A HAT on the CoreInk's top header shares G25, G26 and G36 with the P1-BASE.
+* Power off the CoreInk completely between measurements, as before: the BASE no longer feeds anything into it (§ 4.8). In deep sleep instead of off, R37 costs 0.7 mA from the cell.
 * With no cable in J2 and the CoreInk on, `P1_DATA` is pulled high (R3), so LED1 lights steadily and G13 sees a break; the same holds for a meter that releases its data line when nobody requests.
 
 Diagnosis the firmware can show on the e-ink screen:
@@ -223,6 +254,7 @@ Diagnosis the firmware can show on the e-ink screen:
 * **Request level.** V5 = 5.0 V − 0.3 V (BAT54C) = 4.7 V; Q3 drops < 10 mV at 1 mA → 4.7 V ≥ 4.0 V (DSMR). Via D7 only: reader's 5 V − 0.35 V.
 * **ADC.** 5.5 V × 0.405 = 2.23 V, within the 11 dB range (≈ 2.45 V) of ADC1.
 * **Current budget at the meter (DSMR 5, worst case).** Pull-up 5 mA + LEDs 3 mA (2 × 1.3 mA) + logic < 1 mA + charging 120 mA = 129 mA, leaving ≥ 120 mA for the existing reader. With 60 mA charging: ≥ 180 mA left. The LED dimmer adds < 0.1 mA (U5 idle, U6, R33 while the LEDs are on).
+* **Bleeder R37.** 3.3 V / 4.7 kΩ = 0.70 mA from the CoreInk's 3V3 while it is on, nothing while it is off. In the energy balance below (≈ 545 s on per 10-minute cycle) that is ≈ 0.11 mAh per cycle, against ≈ 3–12 mAh gained by charging. R35/R36 add 50 µA each from the meter side while the CoreInk is on.
 * **Charger dissipation.** (5.0 − 3.6 V) × 0.12 A = 0.17 W in the ESOP-8 TP4056: fine without a heat sink.
 * **Simulation.** See [simulation/README.md](simulation/README.md): data path at 115 200 Bd (bit-width error ≤ 0.6 % with a normal meter output; a slow, current-limited output adds edge distortion of ≈ 20 % of a bit, set by the meter itself), request levels in all combinations, charger inrush and the crossed-cable case (1.8 mA from the meter, no node outside its ratings except G34, which sees −2.9 V through 47 kΩ: ≈ 50 µA into its clamp diode).
 * **Energy balance.** The CoreInk switches itself off between measurements, and charging stops with it (G25 has a pull-down). Charging only while it measures (≈ 15 s every 10 minutes, ≈ 100 mA on average with Wi-Fi) gives about 120 mA × 15 s ≈ 0.5 mAh in against ≈ 0.4 mAh used: no real gain. So the P1 reader firmware keeps the CoreInk on after a read, while the cell is below 4.0 V, until 70 s before the next read (cell 4.1 V or a sagging meter supply end it earlier). Waiting with Wi-Fi off draws an estimated 30–50 mA, so per 10-minute cycle the cell gains roughly (120 − 40) mA × 530 s ≈ 12 mAh at 120 mA, or ≈ 3 mAh at 60 mA, minus ≈ 0.5 mAh for the measurement and the extra boot. That is enough on DSMR 5, and the battery covers the Wi-Fi peaks (up to ~500 mA). *Verify* the idle current and the balance with a power profiler.
@@ -280,6 +312,7 @@ Measured from the official M5Stack CoreInk model and a photo of the back (coordi
 | D10 | One dimmer for both LEDs (I²C driver switching their supply), powered from the meter side | Per-LED control by firmware (LEDs on the driver's outputs); PWM from an ESP32 pin | Keeps the LEDs showing real hardware states, also without a CoreInk; one setting is enough against disturbing light; the ESP32 has no free pin and is off most of the time |
 | D11 | Side-looking LEDs at the board edge | Light holes in the lid; light pipes | The lid is covered by a BatteryBASE in a stack; the LEDs are seen next to the plugs |
 | D12 | Lid clicks onto the tray | Loose lid; M2 screws | Same click-together principle as the rest of the stack; no tools |
+| D14 | G36/G34 dividers fed through high-side PMOS switches closed by the CoreInk's 3V3, plus a 4.7 kΩ bleeder on 3V3 (December 2026) | Much higher divider resistance (still µA into the pin, and a slower ADC); buffers with Ioff (two extended parts); leave it (§ 12 finding A called it minor) | A switched-off CoreInk must get no current: back-fed µA held its rail at 1–2 V in simulation, and a half-decayed rail hangs the ESP32 (seen in the firmware work); basic parts only; the bleeder makes the off state the only stable one |
 | D13 | One green LED per socket: "blinks = data over this cable" (LED1 at J2, LED2 at J3); no request LED, no charge LED | Three LEDs at the top edge: green data, yellow request, red charging | One rule a user can remember; the position says which cable; the request is implied by the blinking; charging is known to the firmware and shown on the screen; one part fewer, one LED colour |
 
 ## 9a. Redesign in progress
@@ -315,6 +348,8 @@ board is redone):
 
 9. **LEDs visible at the top, dimmable, lid clicks on** (November 2026): § 4.6, § 4.7, § 7; decisions D10–D12.
 10. **One green LED per socket** (15 November 2026): LED1 next to J2 (data from the meter), LED2 next to J3 (data to the existing reader, via Q11); the yellow request LED and the red charge LED are gone; § 4.3–4.6, decision D13. Board placed again, to be routed.
+11. **Power-off isolation** (December 2026): Q12–Q15, R35–R37, R14 20 k → 15 k (§ 4.8, decision D14). Schematic and
+    simulation done; the board is to be placed and routed again.
 
 How to redo the board (on a machine with ≈ 5 GB free memory): `tools/gen_pcb.py` (placement, Freerouting,
 stitching, island vias; `P1BASE_VARIANT=<n>` rotates the packing order of block 3 if a GND pad ends up boxed in),
@@ -356,6 +391,9 @@ give the same result on every run, so a re-route may need a different fix. Then
 12. D7 leakage (no reader in J3): pulse G26, warm D7 to about 60 °C, check that TP4 (`METER_REQ`) drops.
 13. J1 on arrival: the gold tails must enter a 2.54 mm socket freely (not tinned, not trimmed); J1 holes are 1.1 mm for the 0.64 mm square tails (0.905 mm diagonal); Samtec's recommended layout (ESQ-SDT)
     gives 1.02 mm, 1.1 mm leaves room for JLCPCB's hole tolerance with 16 pins at once.
+14. **Power-off isolation (§ 4.8):** on the prototype, switch the CoreInk off with the meter powered and a requesting
+    reader in J3; check that bus pin 3V3 falls below 0.1 V within a second and that G36/G34 read as before while it is
+    on. Check the CoreInk schematic for the capacitance on `MCU_VDD` (the 22 µF in the simulation is assumed).
 
 ## 11. Out of scope
 
@@ -384,7 +422,10 @@ Findings:
   P1-BASE, G13 idles high and pushes ≈ 1 mA through the ESP32's protection diode into its unpowered 3.3 V rail. This can
   partly power the ESP32 and disturb its power-on reset. Proposed fix: replace the divider with a single-gate buffer powered
   from the CoreInk's 3V3 pin (e.g. 74LVC1G17, whose input tolerates 5.5 V and which is high-impedance when unpowered).
-  G36 (43 µA, continuous) and G34 (0.1 mA, only while a reader requests) are minor.
+  G36 (43 µA, continuous) and G34 (0.1 mA, only while a reader requests) were first called minor; **they are not**
+  (December 2026): in simulation they hold the switched-off rail at 1.0–2.2 V, and a half-decayed rail makes the
+  ESP32 hang at the next power-on (seen in the firmware work). Fixed by switching both dividers and a bleeder on 3V3
+  (§ 4.8, D14).
 * **B. TVS stand-off voltage.** SMF5.0A and PESD5V0S1BB have a 5.0 V stand-off voltage; a meter at the top of its tolerance
   (5.5 V) or the reader's own 5 V puts them above it, where leakage rises. Consider 6 V stand-off parts (e.g. SMF6.0A).
 * **C. Lid against the jacks (fixed).** The lid's centring lip and the tongues over the RJ12 openings reached 0.3–0.9 mm into the

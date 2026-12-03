@@ -139,7 +139,7 @@ RJ = "p1base:RJ12_EVERCOM_5301-6P6C"  # 11.45 mm high
 TP_FP = "TestPoint:TestPoint_Pad_D1.0mm"
 
 RES_LCSC = {"0R": "C21189", "47R": "C23182", "100R": "C22775", "220R": "C22962", "1k": "C21190", "2k2": "C4190", "4k7": "C23162",
-            "3k3": "C22978", "10k": "C25804", "20k": "C4184", "47k": "C25819", "68k": "C23231", "100k": "C25803"}
+            "3k3": "C22978", "10k": "C25804", "15k": "C22809", "20k": "C4184", "47k": "C25819", "68k": "C23231", "100k": "C25803"}
 
 
 def R(ref, val, n1, n2, dnp=False):
@@ -184,7 +184,7 @@ PARTS = [
          nets={"1": "VMETER", "2": "GND"}),
     C("C1", "1u", "VMETER", "GND"),
     C("C2", "100n", "VMETER", "GND"),
-    R("R21", "100k", "VMETER", "G36_VMETER"),
+    R("R21", "100k", "VMETER_SW", "G36_VMETER"),
     R("R22", "68k", "G36_VMETER", "GND"),
     C("C6", "100n", "G36_VMETER", "GND"),
     dict(ref="D2", lib="Diode:BAT54C", value="BAT54C", fp=SOT23, lcsc="C37704",
@@ -228,12 +228,12 @@ PARTS = [
     R("R12", "100k", "REQ_EN", "GND"),
     NMOS("Q5", "EXT_REQ_G", "REQ_GATE", "GND"),
     R("R13", "2k2", "EXT_REQ", "EXT_REQ_G"),
-    R("R14", "20k", "EXT_REQ_G", "GND"),
+    R("R14", "15k", "EXT_REQ_G", "GND"),
     ESD("D6", "EXT_REQ_RAW"),
     R("R16", "100R", "EXT_REQ_RAW", "EXT_REQ"),
     dict(ref="D7", lib="Diode:1N5819WS", value="1N5819WS", fp="Diode_SMD:D_SOD-323", lcsc="C191023",
          nets={"2": "EXT_REQ", "1": "METER_REQ"}),
-    R("R18", "47k", "EXT_REQ", "G34_EXTREQ"),
+    R("R18", "47k", "EXT_REQ_SW", "G34_EXTREQ"),
     R("R19", "68k", "G34_EXTREQ", "GND"),
     # 5. charger
     PMOS("Q6", "CHG_GATE", "CHG_IN", "VMETER"),
@@ -270,6 +270,16 @@ PARTS = [
          nets={"GND": "GND", "BAT": "COREINK_BAT", "5VIN": None, "5VOUT": "COREINK_5VOUT", "RST": None,
                "3V3": "COREINK_3V3", "G13": "G13_RX", "G14": "G14_CHGHI", "G21": "G21_SDA", "G22": "G22_SCL", "G18": None,
                "G36": "G36_VMETER", "G34": "G34_EXTREQ", "G26": "G26_REQ", "G23": None, "G25": "G25_CHG"}),
+    # power-off isolation: the G36 and G34 dividers are fed through Q13 / Q15, which conduct only while the
+    # CoreInk's 3V3 is on (Q12 / Q14), so nothing pushes current into the ESP32 pins of a switched-off CoreInk.
+    # R37 discharges the CoreInk's 3V3 rail quickly after a power-off and absorbs leftover leakage.
+    PMOS("Q13", "Q13_G", "VMETER_SW", "VMETER"),
+    R("R35", "100k", "VMETER", "Q13_G"),
+    NMOS("Q12", "COREINK_3V3", "Q13_G", "GND"),
+    PMOS("Q15", "Q15_G", "EXT_REQ_SW", "EXT_REQ"),
+    R("R36", "100k", "EXT_REQ", "Q15_G"),
+    NMOS("Q14", "COREINK_3V3", "Q15_G", "GND"),
+    R("R37", "4k7", "COREINK_3V3", "GND"),
     # 8. test points, peg holes
     TP("TP1", "VMETER"), TP("TP2", "V5"), TP("TP3", "P1_DATA"), TP("TP4", "METER_REQ"),
     TP("TP5", "EXT_DATA_OUT"), TP("TP6", "CHG_IN"), TP("TP7", "GND"),
@@ -545,9 +555,10 @@ def draw(s):
     s.wire("Q1.1", (73.66, 45.72), "R1.1")
     s.label("Q1_G", (73.66, 45.72), "l", 1.0)
     s.power("GND", "R1.2")
-    s.wire("Q1.2", (83.82, 35.56), (96.52, 35.56), (106.68, 35.56), (116.84, 35.56), (134.62, 35.56))
-    s.power("VMETER", (134.62, 35.56))
-    for r in ("D1.1", "C1.1", "C2.1", "R21.1"):
+    s.wire("Q1.2", (83.82, 35.56), (96.52, 35.56), (106.68, 35.56), (109.22, 35.56))
+    s.power("VMETER", (109.22, 35.56))
+    s.label("VMETER_SW", "R21.1", "u", 1.0)
+    for r in ("D1.1", "C1.1", "C2.1"):
         x, y = s.pin(r)
         s.wire((x, 35.56), r)
     for r in ("D1.2", "C1.2", "C2.2", "R22.2", "C6.2"):
@@ -564,7 +575,8 @@ def draw(s):
     s.note("To the smart meter (P1 port).", 20.32, 71.12)
     s.note("Q1: reverse-polarity protection (conducts only", 83.82, 68.58)
     s.note("with the meter's 5 V on pin 1). D1: surge clamp.", 83.82, 71.12)
-    s.note("G36 reads the meter voltage (x 0.405).", 83.82, 73.66)
+    s.note("G36 reads the meter voltage (x 0.405) through Q13", 83.82, 73.66)
+    s.note("(block 6): only while the CoreInk is on.", 83.82, 76.2)
     s.place("D2", 60.96, 88.9)
     s.place("C3", 71.12, 102.87)
     s.wire("D2.1", (48.26, 88.9))
@@ -750,8 +762,8 @@ def draw(s):
     s.label("EXT_REQ_G", "R14.1", "r", 1.0)
     s.power("GND", "R14.2")
     s.wire("R13.1", (137.16, 185.42), (142.24, 185.42), "R16.2")
-    s.wire((137.16, 185.42), "R18.1")
-    s.label("EXT_REQ", "R18.1", "r", 1.0)
+    s.label("EXT_REQ", (137.16, 185.42), "u", 1.0)
+    s.label("EXT_REQ_SW", "R18.1", "r", 1.0)
     s.wire((142.24, 185.42), "D7.2")
     s.wire("D7.1", (142.24, 170.18), (137.16, 170.18))
     s.label("METER_REQ", (137.16, 170.18), "l")
@@ -768,6 +780,7 @@ def draw(s):
     s.note("own request on when V5 is absent (DSMR 2/3 meter with the CoreInk off). G34 tells the firmware that", 12.7, 223.52)
     s.note("the reader requests. R15 (not fitted): always request.", 12.7, 226.06)
     s.note("LED2 (green, next to J3) via Q11: blinks while the reader requests AND the meter sends (SPLIT_DRV low).", 12.7, 228.6)
+    s.note("R18/R19 (G34) are fed through Q15 (block 6): live only while the CoreInk is on. R13+R14 hold EXT_REQ low.", 12.7, 231.14)
 
     # 5 ---------------------------------------------------------------------
     s.block("5  P1 charging of the CoreInk battery", 195.58, 124.46, 320.04, 241.3)
@@ -835,8 +848,8 @@ def draw(s):
     s.note("CHRG (pin 7) unused: firmware switches charging (G25) and shows it on the e-paper screen.", 198.12, 238.76)
 
     # 6 ---------------------------------------------------------------------
-    s.block("6  CoreInk bus (back connector)", 325.12, 124.46, 405.13, 241.3)
-    s.place("J1", 365.76, 162.56)
+    s.block("6  CoreInk bus, power-off isolation", 325.12, 124.46, 405.13, 241.3)
+    s.place("J1", 365.76, 147.32)
     x, y = s.pin("J1.GND")
     s.wire("J1.GND", (x - 5.08, y))
     s.power("GND", (x - 5.08, y))
@@ -856,9 +869,35 @@ def draw(s):
                            "G14  charge current 120 mA (high) / 60 mA",
                            "BAT  CoreInk battery (charged by U3)",
                            "5V_OUT  CoreInk 5 V, feeds V5 via D2",
-                           "3V3  CoreInk 3.3 V, powers U4",
+                           "3V3  CoreInk 3.3 V: powers U4, switches Q12/Q14",
                            "G21/G22  I2C (shared with the RTC): LED dimmer U5"]):
-        s.note(t, 330.2, 193.04 + 2.54 * i)
+        s.note(t, 330.2, 168.91 + 2.54 * i)
+    # power-off isolation: one high-side switch per divider, closed only while the CoreInk's 3V3 is on
+    for gx, q_n, q_p, r_pu, src, out in ((340.36, "Q12", "Q13", "R35", "VMETER", "VMETER_SW"),
+                                         (368.3, "Q14", "Q15", "R36", "EXT_REQ", "EXT_REQ_SW")):
+        s.place(r_pu, gx, 204.47, side="left")
+        s.place(q_p, gx + 5.08, 210.82, mirror="x")
+        s.place(q_n, gx - 2.54, 218.44)
+        s.wire(r_pu + ".1", (gx + 7.62, 200.66), q_p + ".2")
+        if src in POWER_NETS:
+            s.power(src, (gx + 7.62, 200.66))
+        else:
+            s.label(src, (gx + 7.62, 200.66), "r", 1.0)
+        s.wire(r_pu + ".2", q_p + ".1")
+        s.wire(q_n + ".3", (gx, 210.82))
+        s.label(q_p + "_G", (gx, 210.82), "l", 1.0)
+        s.power("GND", q_n + ".2")
+        s.label(out, q_p + ".3", "r", 1.0)
+        s.wire(q_n + ".1", (gx - 7.62, 228.6))
+    s.wire((332.74, 228.6), (360.68, 228.6), (383.54, 228.6))
+    s.label("COREINK_3V3", (383.54, 228.6), "r", 1.0)
+    s.place("R37", 391.16, 214.63)
+    s.wire("R37.1", (391.16, 208.28))
+    s.label("COREINK_3V3", (391.16, 208.28), "u", 1.0)
+    s.power("GND", "R37.2")
+    s.note("Q13/Q15 feed the G36/G34 dividers only while the", 330.2, 234.95)
+    s.note("CoreInk's 3V3 is on: nothing flows into a switched-off", 330.2, 237.49)
+    s.note("ESP32. R37 (4k7): discharges 3V3 after power-off.", 330.2, 240.03)
 
     # 7 ---------------------------------------------------------------------
     s.block("7  Test points, peg holes, ERC flags", 15.24, 246.38, 190.5, 284.48)
@@ -892,9 +931,10 @@ def draw(s):
     s.note("Revision history", 193.04, 251.46, 1.5)
     s.note("2.7  2024-06  Windesheim: optocoupler splitter, DIP switches for the data request.", 193.04, 255.27)
     s.note("3.0  2026-11  Active splitter, firmware-managed data request, P1 charging, all parts top side.", 193.04, 257.81)
-    s.note("Design rationale, calculations and simulations: docs/design-v3.md.", 193.04, 262.89)
+    s.note("     2026-12  G36/G34 dividers switched by the CoreInk's 3V3, bleeder on 3V3 (no back-feed when it is off).", 193.04, 262.89)
+    s.note("Design rationale, calculations and simulations: docs/design-v3.md.", 193.04, 265.43)
     s.note("     2026-11  LED dimmer (I2C); one green LED per socket (data from the meter, data to the reader).", 193.04, 260.35)
-    s.note("DNP = not fitted (R6, R15).", 193.04, 265.43)
+    s.note("DNP = not fitted (R6, R15).", 193.04, 267.97)
 
 
 # --------------------------------------------------------------------------
@@ -911,7 +951,7 @@ def build():
     s.junctions()
     sch = [S("kicad_sch"), [S("version"), 20231120], [S("generator"), "eeschema"], [S("generator_version"), "8.0"],
            [S("uuid"), uid("sheet")], [S("paper"), "A3"],
-           [S("title_block"), [S("title"), "NeedForHeat P1-BASE"], [S("date"), "2026-11-14"], [S("rev"), "3.0"],
+           [S("title_block"), [S("title"), "NeedForHeat P1-BASE"], [S("date"), "2026-12-03"], [S("rev"), "3.0"],
             [S("company"), "energiegedrag.nl"],
             [S("comment"), 1, "M5Stack CoreInk extension: P1 smart meter reader with active splitter"],
             [S("comment"), 2, "Licensed under CERN-OHL-P v2"],
