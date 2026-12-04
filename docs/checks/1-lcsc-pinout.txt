@@ -8,6 +8,7 @@ C10 100n C14663 ('CC0603KRX7R9BB104', LCSC footprint C0603, CPL rotation 0.0)
    LCSC   2 2        -> pad     2              GND
 C11   C15849    same mapping as C1
 C12   C15849    same mapping as C1
+C13   C14663    same mapping as C10
 C2    C14663    same mapping as C10
 C3    C15849    same mapping as C1
 C4    C14663    same mapping as C10
@@ -94,7 +95,7 @@ R13 2k2 C4190 ('0603WAF2201T5E', LCSC footprint R0603, CPL rotation 0.0)
    LCSC   1 1        -> pad     1              EXT_REQ
    LCSC   2 2        -> pad     2              EXT_REQ_G
 
-R14 20k C4184 ('0603WAF2002T5E', LCSC footprint R0603, CPL rotation 0.0)
+R14 15k C22809 ('0603WAF1502T5E', LCSC footprint R0603, CPL rotation 0.0)
    LCSC   1 1        -> pad     1              EXT_REQ_G
    LCSC   2 2        -> pad     2              GND
 
@@ -102,28 +103,41 @@ R16 100R C22775 ('0603WAF1000T5E', LCSC footprint R0603, CPL rotation 0.0)
    LCSC   1 1        -> pad     1              EXT_REQ_RAW
    LCSC   2 2        -> pad     2              EXT_REQ
 
-R18 47k C25819 ('0603WAF4702T5E', LCSC footprint R0603, CPL rotation 0.0)
+R18 470k C23178 ('0603WAF4703T5E', LCSC footprint R0603, CPL rotation 0.0)
    LCSC   1 1        -> pad     1              EXT_REQ
    LCSC   2 2        -> pad     2              G34_EXTREQ
 
-R19 68k C23231 ('0603WAF6802T5E', LCSC footprint R0603, CPL rotation 0.0)
+R19 680k C25822 ('0603WAF6803T5E', LCSC footprint R0603, CPL rotation 0.0)
    LCSC   1 1        -> pad     1              G34_EXTREQ
    LCSC   2 2        -> pad     2              GND
 R2    C22775    same mapping as R16
 R20   C4190     same mapping as R13
-R21   C25803    same mapping as R10
-R22   C23231    same mapping as R19
+
+R21 1M C22935 ('0603WAF1004T5E', LCSC footprint R0603, CPL rotation 0.0)
+   LCSC   1 1        -> pad     1              VMETER
+   LCSC   2 2        -> pad     2              G36_VMETER
+R22   C25822    same mapping as R19
 R23   C25803    same mapping as R10
-R24   C25819    same mapping as R18
+
+R24 47k C25819 ('0603WAF4702T5E', LCSC footprint R0603, CPL rotation 0.0)
+   LCSC   1 1        -> pad     1              CHG_GATE
+   LCSC   2 2        -> pad     2              CHG_GATE_DRV
 R25   C21190    same mapping as R11
 R26   C25803    same mapping as R10
-R27   C4184     same mapping as R14
-R28   C4184     same mapping as R14
+
+R27 20k C4184 ('0603WAF2002T5E', LCSC footprint R0603, CPL rotation 0.0)
+   LCSC   1 1        -> pad     1              PROG
+   LCSC   2 2        -> pad     2              GND
+R28   C4184     same mapping as R27
 R29   C21190    same mapping as R11
 R3    C21190    same mapping as R11
 R30   C25803    same mapping as R10
 R33   C25803    same mapping as R10
 R34   C25803    same mapping as R10
+
+R37 4k7 C23162 ('0603WAF4701T5E', LCSC footprint R0603, CPL rotation 270.0)
+   LCSC   1 1        -> pad     1              COREINK_3V3
+   LCSC   2 2        -> pad     2              GND
 
 R5 47R C23182 ('0603WAF470JT5E', LCSC footprint R0603, CPL rotation 0.0)
    LCSC   1 1        -> pad     1              EXT_DATA_FET
@@ -150,8 +164,8 @@ U3 TP4056 C16581 ('TP4056', LCSC footprint ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP, C
    LCSC   8 CE       -> pad     8              CHG_IN
    LCSC   9 EP       -> pad     9              GND
 
-U4 74LVC1G17 C7836 ('SN74LVC1G17DBVR', LCSC footprint SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR, CPL rotation 180.0)
-   LCSC   1 N.C      -> pad     1              unconnected-(U4-NC-Pad1)
+U4 74LVC1G17 C22356925 ('GT74LVC1G17S5', LCSC footprint SOT-23-5_L2.9-W1.6-P0.95-LS2.8-BR, CPL rotation 180.0)
+   LCSC   1 NC       -> pad     1              unconnected-(U4-NC-Pad1)
    LCSC   2 A        -> pad     2              SPLIT_DRV
    LCSC   3 GND      -> pad     3              GND
    LCSC   4 Y        -> pad     4              G13_RX

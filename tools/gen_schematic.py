@@ -202,7 +202,7 @@ PARTS = [
     LED("LED1", "green", "LED1_A", "SPLIT_DRV"),
     # Schmitt buffer at the CoreInk's 3.3 V, fed from U1's clean 5 V output: drives G13 with U1's thresholds, and
     # nothing flows into a switched-off CoreInk (5 V tolerant input, unpowered output)
-    dict(ref="U4", lib="74xGxx:74LVC1G17", value="74LVC1G17", fp=SOT235, lcsc="C7836",
+    dict(ref="U4", lib="74xGxx:74LVC1G17", value="74LVC1G17", fp=SOT235, lcsc="C22356925",
          nets={"1": None, "2": "SPLIT_DRV", "3": "GND", "4": "G13_RX", "5": "COREINK_3V3"}),
     C("C10", "100n", "COREINK_3V3", "GND"),
     NMOS("Q2", "SPLIT_DRV", "EXT_DATA_FET", "GND"),

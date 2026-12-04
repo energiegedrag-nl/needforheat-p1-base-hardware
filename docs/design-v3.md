@@ -329,7 +329,11 @@ board is redone):
 
 1. **U4 instead of R4/R32** (finding A): a Schmitt buffer powered from the CoreInk's 3V3 drives G13, with C10 100 nF.
    Nothing flows into a switched-off CoreInk; G13 high is exactly 3.3 V. First a 74LVC1G14 on `P1_DATA`; since
-   15 November 2026 a **74LVC1G17 (C7836) fed from `SPLIT_DRV`** (U1's output), see open point 11.
+   15 November 2026 a **74LVC1G17 fed from `SPLIT_DRV`** (U1's output), see open point 11. Part: TI SN74LVC1G17DBVR
+   (C7836) until 4 December 2026, when JLCPCB had it out of stock; now GTIC **GT74LVC1G17S5 (C22356925)**, same
+   SOT-23-5 pinout (NC, A, GND, Y, VCC). Checked against the GTIC datasheet: input 6.5 V absolute maximum and
+   0–5.5 V recommended at any VCC (`SPLIT_DRV` ≤ 5.25 V), Ioff ±10 µA at 5.5 V, the same Schmitt thresholds as the TI
+   part (VT+ 1.3–2.0 V, VT− 0.8–1.3 V at 3 V). C7836 stays the alternative when it is back in stock.
 2. **D1 = SMF6.0A** (C178260, finding B): stand-off 6.0 V, above any meter voltage.
 3. **Gap CoreInk–PCB from 3.5 to 2.5 mm**: the RJ12 leads are at most 1.9 mm below the board (datasheet), leaving
    0.6 mm clearance. Done in `enclosure/kuip.py`.
@@ -355,8 +359,7 @@ board is redone):
 9. **LEDs visible at the top, dimmable, lid clicks on** (November 2026): § 4.6, § 4.7, § 7; decisions D10–D12.
 10. **One green LED per socket** (15 November 2026): LED1 next to J2 (data from the meter), LED2 next to J3 (data to the existing reader, via Q11); the yellow request LED and the red charge LED are gone; § 4.3–4.6, decision D13. Board placed again, to be routed.
 11. **Power-off isolation** (December 2026): R18/R19 and R21/R22 ten times more high-ohmic, C13 on G34, bleeder R37,
-    R14 20 k → 15 k (§ 4.8, decision D14). Schematic and simulation done; the board still has to get C13 and R37
-    and the new values (TODO.md#poweroff).
+    R14 20 k → 15 k (§ 4.8, decision D14). Done on 4 December 2026 on the routed board (see below).
 
 How to redo the board (on a machine with ≈ 5 GB free memory): `tools/gen_pcb.py` (placement, Freerouting,
 stitching, island vias; `P1BASE_VARIANT=<n>` rotates the packing order of block 3 if a GND pad ends up boxed in),
@@ -370,6 +373,8 @@ both layers, so `pcb_bridge_gnd.py` found no room; the lower F.Cu leg of that lo
 with a via at (109.9, 137.3) next to U3 pin 8, which opens the pour to the GND via below Q7. Freerouting does not
 give the same result on every run, so a re-route may need a different fix. Then
 `enclosure/kuip.py` and `tools/checks/run_checks.py`.
+
+Option C (4 December 2026) was added to the routed board **without a re-route**: the five resistors only changed value and LCSC number, and the two new 0603 parts went into the free strip between J3 and J1: **C13** at (129.30, 136.40) mm, 180°, with a 0.25 mm F.Cu track from its G34 pad east to the vertical G34 track at x = 131.44 mm; **R37** at (130.00, 140.50) mm, 270°, its 3V3 pad on the horizontal 3V3 track at y = 139.67 mm from J1; both GND pads join the F.Cu pour. A full re-route with `gen_pcb.py` would not know these positions: put C13 and R37 into a block first.
 
 ## 10. Open points to verify
 
@@ -391,7 +396,7 @@ give the same result on every run, so a re-route may need a different fix. Then
     input from `P1_DATA`, like U1. At 3.3 V its thresholds are lower (≈ 1.8 V / 1.1 V instead of ≈ 2.75 V / 1.65 V at
     5 V), so with a slow, current-limited meter output (opto, 4 mA) the slow falling edge crosses late: the bit-width
     error on G13 is ≈ 46 % instead of ≈ 21 % (docs/simulation § 1), close to what a UART can take. Fast meter outputs
-    are fine (0.4 %). **Done (schematic, 15 November 2026):** U4 = 74LVC1G17 (C7836, non-inverting Schmitt buffer,
+    are fine (0.4 %). **Done (schematic, 15 November 2026):** U4 = 74LVC1G17 (C7836, since 4 December 2026 C22356925 (§ 9a item 1); non-inverting Schmitt buffer,
     same pinout, 5 V tolerant input) fed from `SPLIT_DRV` (U1's clean 5 V output): same polarity at G13, U1's
     thresholds, still nothing into a switched-off CoreInk. One more extended part (≈ € 2.80 per order). Simulated: bit-width
     error on G13 with the slow meter output back to ≈ 21 % (same as the splitter output), fast outputs 0.6 %.

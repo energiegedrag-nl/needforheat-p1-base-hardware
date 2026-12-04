@@ -12,12 +12,12 @@ V5 = VM - VF_BAT54
 th = lambda v, r1, r2: v * r2 / (r1 + r2)
 NETV = {
  "GND": (0, 0), "P1_5V": (0, VM), "VMETER": (0, VM), "V5": (0, V5), "COREINK_5VOUT": (0, 5.25),
- "Q1_G": (0, 0), "G36_VMETER": (0, th(VM, 100e3, 68e3)),
+ "Q1_G": (0, 0), "G36_VMETER": (0, th(VM, 1e6, 680e3)),
  "P1_DATA_RAW": (0, V5), "P1_DATA": (0, V5), "SPLIT_DRV": (0, V5), "G13_RX": (0, 3.3), "COREINK_3V3": (0, 3.3),
  "EXT_DATA_FET": (0, VM), "EXT_DATA_OUT": (0, VM), "LED1_A": (0, V5),
  "METER_REQ_RAW": (0, VM), "METER_REQ": (0, VM), "REQ_GATE": (0, V5), "REQ_EN": (0, 3.3), "G26_REQ": (0, 3.3),
  "EXT_REQ_RAW": (0, VM), "EXT_REQ": (0, VM), "EXT_REQ_G": (0, th(VM, 10e3, 100e3)),
- "G34_EXTREQ": (0, th(VM, 47e3, 68e3)), "LED2_A": (0, V5),
+ "G34_EXTREQ": (0, th(VM, 470e3, 680e3)), "LED2_A": (0, V5),
  "CHG_GATE": (0, VM), "CHG_GATE_DRV": (0, VM), "CHG_EN": (0, 3.3), "G25_CHG": (0, 3.3), "CHG_IN": (0, VM),
  "PROG": (0, 1.0), "PROG_HI": (0, 1.0), "CHG_HI": (0, 3.3), "G14_CHGHI": (0, 3.3), "COREINK_BAT": (0, 4.25),
  "LED2_K": (0, V5),
@@ -73,9 +73,10 @@ print("\n".join(bad) or "no pin above its limit")
 # An ESP32 pin then conducts through its ESD diode into the dead 3V3 rail (~0.5 V drop). Thevenin source per pin:
 print("\nCoreInk off, meter on: current into each ESP32 input (pin clamp ~0.5 V to a 0 V rail)")
 BACKFEED = {  # net: (open-circuit voltage, source resistance, when)
-    "G36_VMETER": (th(VM, 100e3, 68e3), 100e3 * 68e3 / 168e3, "whenever the meter supplies 5 V: continuous"),
-    "G34_EXTREQ": (th(VM, 47e3, 68e3), 47e3 * 68e3 / 115e3, "only while the existing reader requests data"),
+    "G36_VMETER": (th(VM, 1e6, 680e3), 1e6 * 680e3 / 1680e3, "whenever the meter supplies 5 V: continuous"),
+    "G34_EXTREQ": (th(VM, 470e3, 680e3), 470e3 * 680e3 / 1150e3, "only while the existing reader requests data"),
 }
 for net, (v, r, when) in BACKFEED.items():
     i = max(0.0, v - 0.5) / r
     print(f"  {net:11s} {v:.2f} V via {r / 1e3:5.1f} kohm -> {i * 1e6:6.0f} uA  ({when})")
+print("  R37 (4k7, 3V3 to GND) turns these few uA into tens of mV on the dead rail (docs/simulation § 6)")
