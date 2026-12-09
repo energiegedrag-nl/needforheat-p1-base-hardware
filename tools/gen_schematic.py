@@ -269,6 +269,7 @@ PARTS = [
     R("R33", "100k", "V5", "VLED_G"),
     # 7. CoreInk bus
     dict(ref="J1", lib="p1base:CoreInk_Bus", value="CoreInk bus", fp="p1base:CoreInk_Bus_2x08_P2.54mm", lcsc="C21241050",
+         mpn="ESQ-108-24-G-D",
          nets={"GND": "GND", "BAT": "COREINK_BAT", "5VIN": None, "5VOUT": "COREINK_5VOUT", "RST": None,
                "3V3": "COREINK_3V3", "G13": "G13_RX", "G14": "G14_CHGHI", "G21": "G21_SDA", "G22": "G22_SCL", "G18": None,
                "G36": "G36_VMETER", "G34": "G34_EXTREQ", "G26": "G26_REQ", "G23": None, "G25": "G25_CHG"}),
@@ -384,6 +385,8 @@ class Sheet:
         hid = [("Footprint", p["fp"], (X, Y), 0, None, True), ("Datasheet", "", (X, Y), 0, None, True)]
         if p.get("lcsc"):
             hid.append(("LCSC", p["lcsc"], (X, Y), 0, None, True))
+        if p.get("mpn"):
+            hid.append(("MPN", p["mpn"], (X, Y), 0, None, True))
         ang = 90 if rot in (90, 270) else 0
         # KiCad keeps text readable, which mirrors the justification for rotation 90/180 and for mirror y
         flip = (rot in (90, 180)) != (mirror == "y")

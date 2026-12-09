@@ -10808,6 +10808,12 @@
 				(font
 					(size 1.27 1.27))
 				(hide yes)))
+		(property "MPN" "ESQ-108-24-G-D"
+			(at 365.76 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27))
+				(hide yes)))
 		(pin "GND"
 			(uuid "f0178930-44dd-5111-aa29-dc5c71231033"))
 		(pin "5VIN"
