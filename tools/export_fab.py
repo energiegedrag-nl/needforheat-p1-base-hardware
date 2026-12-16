@@ -68,7 +68,7 @@ def bom():
     out = os.path.join(JLC, f"BOM-{NAME}.csv")
     with open(out, "w", newline="", encoding="utf-8") as fo:
         w = csv.writer(fo)
-        w.writerow(["Comment", "Designator", "Footprint", "LCSC"])
+        w.writerow(["Comment", "Designator", "Footprint", "JLCPCB Part #"])
         merged = {}  # one line per LCSC part (JLC warns about duplicate lines)
         for r in rows:
             if not r["LCSC"]:
