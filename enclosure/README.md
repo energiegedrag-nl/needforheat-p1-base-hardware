@@ -13,6 +13,16 @@ Two printed parts:
 |---|---|---|
 | ![](../docs/images/enclosure-tray-top-edge-callouts.png) | ![](../docs/images/enclosure-tray-underside-callouts.png) | ![](../docs/images/enclosure-lid-underside-callouts.png) |
 
+**As printed** (first build, December 2026, MJF PA12 black, with the PCB; more in [docs/photos](../docs/photos/README.md)):
+
+<img src="../docs/photos/parts.jpg" width="600" alt="Lid (inside), PCB and tray of the P1-BASE" />
+
+*The parts: lid (inside), PCB, tray.*
+
+<img src="../docs/photos/pcb-in-tray.jpg" width="211" height="260" alt="The PCB in the tray, without lid" /> <img src="../docs/photos/lid.jpg" width="201" height="260" alt="Closed, lid side, with the arrow to the meter edge" /> <img src="../docs/photos/tray-side.jpg" width="205" height="260" alt="Tray side, towards the CoreInk" />
+
+*The PCB in the tray without lid (left); closed, lid side with the arrow to the meter edge and the opening for `J1` (middle); tray side, which goes against the CoreInk (right).*
+
 How it works (frame: back of the CoreInk, HAT edge up):
 
 * **The outside is exactly the CoreInk outline** (40 × 56 mm, corner radius 3) and there is no skirt: every module's back equals the CoreInk's back, so any BASE that fits a bare CoreInk also fits behind a P1-BASE. The walls (1.6 mm) are inside that outline; the PCB is 36.3 × 52.3 mm.
