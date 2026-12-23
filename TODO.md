@@ -13,5 +13,6 @@ Items that touch several repositories are written out in full in one *lead* repo
 
 ## Later: features and ideas
 
+- [ ] <a id="wake"></a>**Switch the module on when the meter is plugged in.** Now it waits for its next round or the power button. Most promising: a short 3.0 V pulse from the cell on the bus pin 3V3, started by the meter's 5 V; first a bench test with a CoreInk and a lab supply. See [docs/wake-on-meter.md](docs/wake-on-meter.md), also for USB and the BatteryBASE. Also affects: needforheat-p1-reader-firmware, needforheat-generic-firmware.
 - [ ] <a id="isense"></a>**Measure the current of the existing reader.** v3 only measures the meter voltage; a current sense on J3 pin 1 would let firmware budget the P1 supply exactly.
 - [ ] → Modular enclosures and a battery base — see [needforheat-boiler-monitor-hardware](https://github.com/energiegedrag-nl/needforheat-boiler-monitor-hardware/blob/main/TODO.md#modular)
