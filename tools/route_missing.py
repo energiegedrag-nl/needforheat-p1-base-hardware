@@ -160,7 +160,7 @@ def grids(net, w):
                 soft[l][s] += f * (d < CLR + w / 2)
             vs[s] += f * (d < CLR + VIA_R)
         elif t["via"]:
-            vh[s] |= d < 0.25
+            vh[s] |= d < 0.52  # hole to hole 0.5
     return hard, soft, vh, vs
 
 
