@@ -17,6 +17,11 @@ jobs:
       KICAD_CLI: /usr/bin/kicad-cli
     steps:
       - uses: actions/checkout@v4
+      - name: Standard libraries
+        run: |
+          d=$(kicad-cli version | cut -d. -f1).0
+          mkdir -p $HOME/.config/kicad/$d
+          cp /usr/share/kicad/template/*-lib-table $HOME/.config/kicad/$d/
       - name: ERC
         run: kicad-cli sch erc --severity-all --exit-code-violations -o erc.rpt $PCB.kicad_sch || { cat erc.rpt; exit 1; }
       - name: DRC
@@ -24,7 +29,7 @@ jobs:
         run: |
           kicad-cli pcb drc --schematic-parity --severity-all --refill-zones --save-board -o drc.rpt $PCB.kicad_pcb
           echo "== summary"; grep '^\[' drc.rpt | sort | uniq -c
-          echo "== report"; cat drc.rpt
+          echo "== report"; grep -v "^Report includes" drc.rpt
       - name: Fabrication files, PDFs and renders
         run: python3 tools/export_fab.py
       - uses: actions/upload-artifact@v4
