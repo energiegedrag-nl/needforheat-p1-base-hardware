@@ -10,6 +10,7 @@ import math
 import sys
 
 import numpy as np
+from scipy import ndimage
 
 G, CLR, VIA_R, VIA_D = 0.1, 0.205, 0.3, 0.3
 EDGE = 0.6
@@ -174,9 +175,12 @@ def route(net, src, dst, w, cross, limit=4e5):
         for kind, o, (W, d) in nodes:
             for l in layers(o, kind):
                 out[l][W[0]:W[1], W[2]:W[3]] |= d < (-min(0.12, o.get("w", 0.3) / 2 - 0.03))
-    mark(dst, tgt)
     start = np.zeros_like(tgt)
-    mark(src, start)
+    if isinstance(dst, np.ndarray):  # ground: masks of the pour
+        tgt, start = dst & ~hard, src & ~hard
+    else:
+        mark(dst, tgt)
+        mark(src, start)
     tl, ti, tj = np.nonzero(tgt)
     if not len(ti) or not start.any():
         return None
@@ -334,43 +338,169 @@ order = sorted({p["net"] for p in pads if p["net"] and p["net"] != "GND" and not
 queue = [n for n in order if len(touch(n)) > 1]
 print("open nets:", queue)
 fails, rounds = {}, 0
-while queue and rounds < 250:
-    rounds += 1
-    net = queue.pop(0)
-    gr = touch(net)
-    if len(gr) < 2:
-        continue
-    # loose ends without a pad are left out
-    for q in [q for q in gr if not any(k == "pad" for k, _, _ in q)]:
-        for k, o, _ in q:
-            items.remove(o)
-        gr.remove(q)
-    if len(gr) < 2:
-        continue
-    gr.sort(key=len)
-    best = None
-    for w in (0.3, 0.2):
-        best = route(net, gr[0], [n for q in gr[1:] for n in q], w, 6 + 2 * fails.get(net, 0) if rounds < 200 else 60)
-        if best:
-            break
-    if not best:
-        print("NO PATH", net)
-        fails[net] = fails.get(net, 0) + 1
-        if fails[net] < 4:
-            queue.append(net)
-        continue
-    new = add(net, best[0], w)
-    cf = conflicts(new)
-    for t in cf:
-        items.remove(t)
-        W, d = tf(t)
-        for l in layers(t, "t"):
-            hist[l][W[0]:W[1], W[2]:W[3]] += 0.6 * (d < CLR + 0.15)
-    items.extend(new)
-    print(rounds, net, f"cost {best[1]:.0f}", "takes up:", sorted({t["net"] for t in cf}), flush=True)
-    for n in [net] + sorted({t["net"] for t in cf}):
-        if n not in queue and n != "GND" and len(touch(n)) > 1:
-            queue.append(n)
+
+
+def reroute():
+    global rounds
+    while queue and rounds < 250:
+        rounds += 1
+        net = queue.pop(0)
+        gr = touch(net)
+        if len(gr) < 2:
+            continue
+        # loose ends without a pad are left out
+        for q in [q for q in gr if not any(k == "pad" for k, _, _ in q)]:
+            for k, o, _ in q:
+                items.remove(o)
+            gr.remove(q)
+        if len(gr) < 2:
+            continue
+        gr.sort(key=len)
+        best = None
+        for w in (0.3, 0.2):
+            best = route(net, gr[0], [n for q in gr[1:] for n in q], w, 6 + 2 * fails.get(net, 0) if rounds < 200 else 60)
+            if best:
+                break
+        if not best:
+            print("NO PATH", net)
+            fails[net] = fails.get(net, 0) + 1
+            if fails[net] < 4:
+                queue.append(net)
+            continue
+        new = add(net, best[0], w)
+        cf = conflicts(new)
+        for t in cf:
+            items.remove(t)
+            W, d = tf(t)
+            for l in layers(t, "t"):
+                hist[l][W[0]:W[1], W[2]:W[3]] += 0.6 * (d < CLR + 0.15)
+        items.extend(new)
+        print(rounds, net, f"cost {best[1]:.0f}", "takes up:", sorted({t["net"] for t in cf}), flush=True)
+        for n in [net] + sorted({t["net"] for t in cf}):
+            if n not in queue and n != "GND" and len(touch(n)) > 1:
+                queue.append(n)
+
+
+reroute()
+
+
+def prune():
+    """Take dead ends away: a track end or via that touches nothing else of its net."""
+    n0 = len(items)
+    again = True
+    while again:
+        again = False
+        for t in list(items):
+            if t["net"] == "GND":
+                continue
+            others = [("pad", p, f) for p, f in zip(pads, PF) if p["net"] == t["net"]] + \
+                     [("t", o, tf(o)) for o in items if o["net"] == t["net"] and o is not t]
+
+            def hit(pt, ls):
+                i, j = int(round((pt[0] - X0) / G)), int(round((pt[1] - Y0) / G))
+                return {l for k, o, (W, d) in others for l in layers(o, k) if l in ls
+                        and W[0] <= i < W[1] and W[2] <= j < W[3] and d[i - W[0], j - W[2]] < 0.02}
+            dead = len(hit(t["a"], [0, 1])) < 2 if t["via"] else not (hit(t["a"], [t["layer"]]) and hit(t["b"], [t["layer"]]))
+            if dead:
+                g0 = len(touch(t["net"]))
+                items.remove(t)
+                if len(touch(t["net"])) > g0:  # it did carry a connection after all
+                    items.append(t)
+                else:
+                    again = True
+    print("dead ends removed:", n0 - len(items))
+
+
+def gnd_groups():
+    """The ground pour (0.25 mm clearance, 0.2 mm minimum width) with the GND pads, tracks and vias, as connected groups.
+    Returns {group: (mask[2 layers], number of pads)}."""
+    lab, off = [], 0
+    for l in (0, 1):
+        free = np.ones((NX, NY), bool)
+        e = 5
+        free[:e], free[NX - e:], free[:, :e], free[:, NY - e:] = False, False, False, False
+        for kind, o, (W, d) in [("pad", p, f) for p, f in zip(pads, PF)] + [("t", o, tf(o)) for o in items]:
+            if o["net"] != "GND" and l in layers(o, kind):
+                free[W[0]:W[1], W[2]:W[3]] &= d > 0.25 + 0.1 + 0.03
+        a, n = ndimage.label(free)
+        lab.append(np.where(a > 0, a + off, 0))
+        off += n
+    par = list(range(off + 1))
+
+    def find(i):
+        while par[i] != i:
+            i = par[i]
+        return i
+    objs = [("pad", p, f) for p, f in zip(pads, PF) if p["net"] == "GND"] + [("t", o, tf(o)) for o in items if o["net"] == "GND"]
+    npads = {}
+    cells = []
+    for kind, o, (W, d) in objs:
+        par.append(len(par))
+        me = len(par) - 1
+        c = [(l, d < -0.02) for l in layers(o, kind)]
+        for l, m in c:
+            for k in np.unique(lab[l][W[0]:W[1], W[2]:W[3]][d < 0.12]):
+                if k:
+                    par[find(me)] = find(int(k))
+        for me2, c2, W2 in cells:  # copper on copper
+            i1, i2, j1, j2 = max(W[0], W2[0]), min(W[1], W2[1]), max(W[2], W2[2]), min(W[3], W2[3])
+            if i1 < i2 and j1 < j2 and find(me) != find(me2):
+                for l, m in c:
+                    for l2, m2 in c2:
+                        if l == l2 and (m[i1 - W[0]:i2 - W[0], j1 - W[2]:j2 - W[2]] & m2[i1 - W2[0]:i2 - W2[0], j1 - W2[2]:j2 - W2[2]]).any():
+                            par[find(me)] = find(me2)
+        cells.append((me, c, W))
+        npads[me] = kind == "pad"
+    out = {}
+    for me, c, W in cells:
+        g = out.setdefault(find(me), [np.zeros((2, NX, NY), bool), 0])
+        g[1] += npads[me]
+        for l, m in c:
+            g[0][l][W[0]:W[1], W[2]:W[3]] |= m
+    roots = {k: find(k) for k in range(1, off + 1)}
+    for l in (0, 1):
+        for k in np.unique(lab[l]):
+            if k and roots[int(k)] in out:
+                out[roots[int(k)]][0][l] |= lab[l] == k
+    return out
+
+
+def join_gnd():
+    """Tie ground islands that carry a pad to the rest of the pour, with a short track and via."""
+    for turn in range(40):
+        g = sorted(gnd_groups().values(), key=lambda v: -int(v[0].sum()))
+        small = [v for v in g[1:] if v[1]]
+        print("ground islands with pads:", len(small))
+        if not small:
+            return True
+        r = None
+        for w, cross in ((0.3, 1e6), (0.2, 1e6), (0.2, 8)):
+            r = route("GND", small[-1][0], g[0][0], w, cross)
+            if r and r[1] < 3000:
+                break
+        if not r or r[1] >= 3000:
+            print("no way for a ground island of", small[-1][1], "pads")
+            return False
+        new = add("GND", r[0], w)
+        cf = conflicts(new)
+        for t in cf:
+            items.remove(t)
+        items.extend(new)
+        if cf:
+            print("ground takes up", sorted({t["net"] for t in cf}))
+            return None
+    return False
+
+
+prune()
+for k in range(12):
+    ok = join_gnd()
+    if ok is not None:
+        break
+    queue = [n for n in order if len(touch(n)) > 1]
+    rounds = 0
+    reroute()
+    prune()
 left = [n for n in order if len(touch(n)) > 1]
 print("still open:", left)
 keep = {t["id"] for t in items if t.get("old")}

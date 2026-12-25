@@ -71,7 +71,15 @@ for r1 in PLACE:
         if r1 != r2 and g._hit(boxes[r1], bx, -0.02):
             print("courtyards overlap:", r1, r2, [round(v, 2) for v in boxes[r1]], [round(v, 2) for v in bx])
 
-# text
+# text; J1's "GND" mark on the component side is where Q12 is now (the socket fits one way only, and it is hidden anyway)
+for it in list(fps["J1"].GraphicalItems()):
+    if isinstance(it, pcbnew.PCB_TEXT) and it.GetText() == "GND" and it.GetLayer() == pcbnew.F_SilkS:
+        it.SetLayer(pcbnew.F_Fab)
+for k, v in comps["J1"]["fields"].items():
+    if k == "MPN":
+        fps["J1"].SetField("MPN", v)
+        fps["J1"].GetField("MPN").SetVisible(False)
+        fps["J1"].GetField("MPN").SetLayer(pcbnew.F_Fab)
 for t in list(b.GetDrawings()):
     if isinstance(t, pcbnew.PCB_TEXT):
         if "v3.0" in t.GetText():
