@@ -49,7 +49,7 @@ The routed v3.0 board stays the basis: only the tracks that had to change were r
 
 KiCad on GitHub (`.github/workflows/kicad.yml`) checks every push: ERC, DRC with schematic parity, the connections rebuilt from the gerber files alone, and the fit of board, CoreInk and enclosure in 3D. By hand: the pads of every part against the footprint of LCSC, and the highest voltage on every pin against its limit. Reports: [checks/](checks). They found one real mistake: Q13 touched a foot of the lid; it was moved.
 
-A few cosmetic warnings remain (ends of old tracks that go nowhere, one silkscreen distance).
+One cosmetic warning remains (a silkscreen distance of 0.13 instead of 0.15 mm).
 
 ## Extra parts and cost
 
