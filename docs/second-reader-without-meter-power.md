@@ -62,7 +62,7 @@ With the 4-wire cable, a reader in J3 and the CoreInk **off**, measure with a sc
 | TP5 (`EXT_DATA_OUT`) | data with gaps |
 | Request output of the reader, unplugged and plugged in | the drop gives its output resistance |
 
-A test without instruments: put USB on the CoreInk and keep it on (not asleep). If the second reader then gets its data without gaps, the missing supply is the cause.
+A test without instruments: put USB on the CoreInk. If the second reader then gets its data without gaps, also between two readings, the missing supply is the cause.
 
 ## Solutions
 
@@ -70,8 +70,15 @@ A test without instruments: put USB on the CoreInk and keep it on (not asleep). 
 |---|---|---|
 | Use a cable with 5 V where the meter has it | nothing to change; the normal case for DSMR 4 and 5 | does not help with an old meter |
 | An active splitter with its own supply before the P1-BASE | works now, in principle | extra box and adapter; the combination still has to be tested |
-| Keep the CoreInk on, on a USB adapter | firmware only | needs a socket; on batteries it is empty too soon |
+| USB adapter on the CoreInk | no change to board or firmware (see below) | needs a socket |
+| Keep the CoreInk on without USB | firmware only | on batteries it is empty too soon |
 | Next board: less load on `V5` when only the reader feeds it (R3 much higher at 9600 Bd, LEDs off) | few parts, no battery use | still depends on the reader's output |
 | Next board: feed `V5` from the battery while a reader asks | does not depend on the reader | with R3 = 1 kΩ about 7 mA from the LiPo all day (≈ 175 mAh per day), so only together with a much higher R3 |
+
+### Why a USB adapter should be enough
+
+From the [CoreInk schematic](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/schematic/Core/coreink/coreink_sch.pdf) (M5Stack): USB 5 V drives the gate of the power switch directly (D19, R51 to Q5; about 2.9 V with R33). Q5 then holds Q4 on, Q4 enables the 5 V converter (`PS_EN`, U5), and that feeds `5V_OUT` through D11. The firmware can only hold the switch on (GPIO12 through D14), not switch it off against USB. So with USB, `5V_OUT` stays on while the CoreInk is in deep sleep between readings.
+
+After the drops of D11 and the P1-BASE's own diode about 4.4 V is left for the request at the meter: an estimate, above 4.0 V but with less margin than the 4.71 V simulated earlier, which assumed 5.0 V at `5V_OUT`. Not yet tried with a second reader.
 
 **Advice:** measure first. Until then, state that the P1-BASE supports a second reader only on meters that supply 5 V. Whether a hardware change is worth it depends on how many homes have both an old meter without 5 V and a second reader that has to run all the time.
