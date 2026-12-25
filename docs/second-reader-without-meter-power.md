@@ -104,6 +104,21 @@ R3 is low-ohmic for the fast edges of 115 200 Bd. DSMR 2/3 meters send at 9600 B
 
 Assumptions: LiPo 390 mAh (1.44 Wh); about 2 Wh useful from a set of LADDA cells (from a run of the living room module); 0.09 Wh per day for the CoreInk's own readings and an upload every 3 hours, in every row.
 
+## Which meters this is about
+
+P1 ports come in three electrical variants ([dsmr-info, `dsmr-p1-specs.csv`](https://github.com/energiegedrag-nl/dsmr-info/blob/main/dsmr-p1-specs.csv)). In the specifications, no 5 V always goes together with 9600 Bd:
+
+| DSMR version | Contacts | 5 V from the meter | Speed | Mode of design 3 | Share of checked meters |
+|---|---|---|---|---|---:|
+| 2.x and 3.0 | 4 (6P4C) | none | 9600 Bd, 7E1 | economy | 6.5 % (0.47 million) |
+| 4.x | 6 (6P6C) | up to 100 mA | 115 200 Bd, 8N1 | as now | 29 % (2.1 million) |
+| 5.x | 6 (6P6C) | up to 250 mA | 115 200 Bd, 8N1 | as now | 63 % (4.6 million) |
+| not known | | | | | 1.4 % (0.1 million) |
+
+So design 3 is meant to serve all three. The hardware looks at whether there is 5 V, not at the speed. The only combination it does not serve is 115 200 Bd without 5 V: a DSMR 4 or 5 meter with a 4-wire cable, a broken 5 V contact or a splitter that does not pass the 5 V on. The CoreInk still reads such a meter; the second reader needs a 6-wire cable then.
+
+The shares are our own count from the public population decisions of 2017–2025 in [`dsmr-e-meters-populations.csv`](https://github.com/energiegedrag-nl/dsmr-info/blob/main/dsmr-e-meters-populations.csv): the latest known size of every checked population, 7.25 million meters. They are an indication: the sizes are from different years, the newest meters are missing, and meters that have been replaced since are still included. The last two make the real share of DSMR 2/3 lower rather than higher, except for the meters of unknown version (at most 8 % together). Grid operators are replacing meters that communicate over 2G, which includes many DSMR 3 models, so the share keeps falling. How many of these homes also have a second reader is not known.
+
 ## Sketch of design 3: the economy mode
 
 Not drawn or simulated yet. With 5 V from the meter or the CoreInk nothing changes. Without it:
