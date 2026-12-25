@@ -4,6 +4,8 @@ This repository contains the open hardware design files for the NeedForHeat P1-B
 
 > **Own deployment.** This repository is maintained by [energiegedrag-nl](https://github.com/energiegedrag-nl) and deployed under `energiegedrag.nl`. To run your own instance, replace `energiegedrag-nl` by your GitHub organisation and `energiegedrag.nl` by your domain (hosts used: `api.<domain>`, `manuals.<domain>`), consistently in configuration and build settings.
 
+> **Version 3.1 (December 2026) is a design that has not been built yet;** it adds an [economy mode](docs/economy-mode.md), so that a second P1 reader keeps working on a meter without 5 V while the CoreInk is off.
+>
 > **Version 3.0 (November 2026): the first five boards were built in December 2026 and are being tested.** The previous version 2.7 (June 2024, with DIP switches) is available under the git tag `v2.7`. See [docs/design-v3.md](docs/design-v3.md) for the design and the list of points to verify on the first prototype.
 
 <img src="./docs/photos/pcb-top.jpg" width="233" height="300" alt="P1-BASE v3.0, component side: J2 for the meter at the top, J3 for an existing reader at the bottom" /> <img src="./docs/photos/lid.jpg" width="232" height="300" alt="P1-BASE v3.0 closed, lid side, with the arrow to the meter edge" /> <img src="./docs/photos/with-cable.jpg" width="107" height="300" alt="P1-BASE v3.0 with the short P1 cable" />

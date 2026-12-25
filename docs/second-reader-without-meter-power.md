@@ -10,19 +10,23 @@ What we saw on 24 December 2026 when the meter gave no 5 V, why it probably happ
 
 ## What was tested
 
-Meter: Kaifa, DSMR 5.0, 115 200 Bd. The missing 5 V was imitated with a 4-wire cable: pins 2 to 5 connected, pin 1 (+5 V) and pin 6 (power ground) open. The CoreInk ran on its own LiPo (about 3.9 V). Firmware v2.0.0-rc.14.
+24 and 25 December 2026. Meter: Kaifa, DSMR 5.0, 115 200 Bd. The missing 5 V was imitated with a 4-wire cable: pins 2 to 5 connected, pin 1 (+5 V) and pin 6 (power ground) open. The CoreInk ran on its own LiPo (about 3.9 V). Firmware v2.0.0-rc.14.
 
 | Set-up | 5 V pin | Result |
 |---|---:|---|
 | 4 wires, straight on the meter, only the CoreInk | 0.70–0.77 V | three readings, all read and uploaded |
 | 4 wires, straight on the meter, SmartEVSE in J3 | 0.35 V | the CoreInk read well; the SmartEVSE did not get its data continuously |
 | 6 wires, straight on the meter, SmartEVSE in J3 | 4.92 V | the CoreInk reads and charges |
+| 6 wires, no CoreInk, SmartEVSE in J3 | not measured | both LEDs blink with the data |
+| 4 wires, no CoreInk, SmartEVSE in J3 | not measured | both LEDs stay dark. As expected: without 5 V and without the CoreInk nothing feeds the splitter part |
+| as above, with a BatteryBASE behind it | not measured | the same: the BatteryBASE charges the CoreInk's cell, it does not feed the P1-BASE |
 
 Notes:
 
 * Three readings are a good sign, not an endurance test. A real DSMR 2/3 meter (9600 Bd, a telegram every 10 s) has not been tested.
 * The set-up in the second row is derived from the user's report; the firmware does not upload whether a reader is in J3. That the SmartEVSE missed data was seen by the user, not measured.
-* A 4-wire cable through an active splitter (IUNGO) gave restarts of the CoreInk on battery. That is a different problem, not explained by this document.
+* Dark LEDs alone do not prove that the second reader gets no data: the LEDs need the same 5 V. That the splitter part has no supply then follows from the circuit.
+* A 4-wire cable through an active splitter (IUNGO), CoreInk on battery: with firmware v2.0.0-rc.14 the CoreInk restarted, with v2.0.0-rc.15 all readings of a morning were good. That was a different problem.
 
 ## Why the only reader works
 
@@ -119,22 +123,8 @@ So design 3 is meant to serve all three. The hardware looks at whether there is 
 
 The shares are our own count from the public population decisions of 2017–2025 in [`dsmr-e-meters-populations.csv`](https://github.com/energiegedrag-nl/dsmr-info/blob/main/dsmr-e-meters-populations.csv): the latest known size of every checked population, 7.25 million meters. They are an indication: the sizes are from different years, the newest meters are missing, and meters that have been replaced since are still included. The last two make the real share of DSMR 2/3 lower rather than higher, except for the meters of unknown version (at most 8 % together). Grid operators are replacing meters that communicate over 2G, which includes many DSMR 3 models, so the share keeps falling. How many of these homes also have a second reader is not known.
 
-## Sketch of design 3: the economy mode
+## Design 3 worked out: v3.1
 
-Not drawn or simulated yet. With 5 V from the meter or the CoreInk nothing changes. Without it:
-
-| Change | Extra parts |
-|---|---|
-| R3 in series with a Schottky diode and connected to the strong supply only (meter or `5V_OUT`), plus 10 kΩ to the splitter's own supply | 1 diode, 1 resistor |
-| The splitter's own supply comes from the strong supply, or from `BAT` while the reader asks (`EXT_REQ`) | 2 diodes, 1 PMOS, 1 NMOS, 2 resistors |
-| Q3 back to back with a second PMOS, and Q5 only active with the strong supply: the reader's request goes to the meter through D7 and nothing leaks into `V5` | 1 PMOS, 1 NMOS, 1–2 resistors |
-| Cut-off when the cell is nearly empty: the CoreInk is off most of the time and cannot guard it | 1 voltage detector, 1 capacitor, 1 resistor |
-
-The LEDs hang on the strong supply, so they stay dark in this mode.
-
-* **Cost:** about 14 parts, € 0.30–0.60 per board. All but the voltage detector are basic parts already on the board; the detector probably adds one extended-part fee per order (€ 1.50–3). The real cost is the new layout and a prototype order: about € 95 for 5 boards at the prices in the [README](../README.md), without shipping and VAT.
-* **Space:** the board is full; expect a partial re-route.
-* **Only for 9600 Bd.** 10 kΩ is too slow for 115 200 Bd (8.7 µs per bit). A DSMR 5 meter with a 4-wire cable therefore cannot test this mode; use a DSMR 2/3 meter or a simulated signal.
-* **The reader's request must be strong enough for the meter** after the drop of D7 (light load in the table above: up to a few hundred ohms).
+Design 3 has been worked out as [P1-BASE v3.1: economy mode for a second reader](economy-mode.md): circuit, simulation and board. It became simpler than first estimated: no second PMOS for the request, a diode is enough. With R38 = 4.7 kΩ instead of 10 kΩ it uses about 0.07 Wh per day (9 days on the LiPo, 3 weeks with a BatteryBASE); that costs some battery life, but leaves more margin on long cables, and it can probably be tried on a DSMR 5 meter with a short 4-wire cable.
 
 **Advice:** measure first. Until then, state that the P1-BASE supports a second reader only on meters that supply 5 V. For a home that needs both, use a USB adapter on the CoreInk. Do not make a new board for this alone, but take design 3 along if a next version is made anyway. Whether that is worth it depends on how many homes have both an old meter without 5 V and a second reader that has to run all the time.
