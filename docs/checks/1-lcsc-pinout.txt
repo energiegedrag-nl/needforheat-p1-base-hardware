@@ -27,6 +27,11 @@ D1 SMF6.0A C178260 ('SMF6.0A_C178260', LCSC footprint SOD-123F_L2.8-W1.8-LS3.7-R
    LCSC   1 C        -> pad     1              VMETER
    LCSC   2 A        -> pad     2              GND
 
+D10 1N5819WS C191023 ('1N5819WS', LCSC footprint SOD-323_L1.8-W1.3-LS2.5-RD, CPL rotation 90.0)
+   LCSC   1 K        -> pad     1              VS
+   LCSC   2 A        -> pad     2              V5
+D11   C191023   same mapping as D10
+
 D2 BAT54C C37704 ('BAT54C,215', LCSC footprint SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR, CPL rotation 180.0)
    LCSC   1 A        -> pad     1              VMETER
    LCSC   2 A        -> pad     2              COREINK_5VOUT
@@ -38,10 +43,9 @@ D3 PESD5V0S1BB C2687128 ('PESD5V0S1BB_C2687128', LCSC footprint SOD-523_L1.2-W0.
 D4    C2687128  same mapping as D3
 D5    C2687128  same mapping as D3
 D6    C2687128  same mapping as D3
-
-D7 1N5819WS C191023 ('1N5819WS', LCSC footprint SOD-323_L1.8-W1.3-LS2.5-RD, CPL rotation 0.0)
-   LCSC   1 K        -> pad     1              METER_REQ
-   LCSC   2 A        -> pad     2              EXT_REQ
+D7    C191023   same mapping as D10
+D8    C191023   same mapping as D10
+D9    C191023   same mapping as D10
 
 J1 CoreInk bus C21241050: no LCSC CAD data, not checked (check the JLCPCB placement preview by hand)
 
@@ -69,7 +73,13 @@ Q10 2N7002 C8545 ('2N7002', LCSC footprint SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR, CP
    LCSC   2 S        -> pad     2              GND
    LCSC   3 D        -> pad     3              VLED_G
 Q11   C8545     same mapping as Q10
-Q2    C8545     same mapping as Q10
+Q12   C15127    same mapping as Q1
+Q13   C8545     same mapping as Q10
+
+Q2 AO3400A C20917 ('AO3400A', LCSC footprint SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR, CPL rotation 180.0)
+   LCSC   1 G        -> pad     1              SPLIT_DRV
+   LCSC   2 S        -> pad     2              GND
+   LCSC   3 D        -> pad     3              EXT_DATA_FET
 Q3    C15127    same mapping as Q1
 Q4    C8545     same mapping as Q10
 Q5    C8545     same mapping as Q10
@@ -130,7 +140,10 @@ R27 20k C4184 ('0603WAF2002T5E', LCSC footprint R0603, CPL rotation 0.0)
    LCSC   2 2        -> pad     2              GND
 R28   C4184     same mapping as R27
 R29   C21190    same mapping as R11
-R3    C21190    same mapping as R11
+
+R3 1k2 C22765 ('0603WAF1201T5E', LCSC footprint R0603, CPL rotation 0.0)
+   LCSC   1 1        -> pad     1              P1_DATA
+   LCSC   2 2        -> pad     2              R3_TOP
 R30   C25803    same mapping as R10
 R33   C25803    same mapping as R10
 R34   C25803    same mapping as R10
@@ -138,6 +151,9 @@ R34   C25803    same mapping as R10
 R37 4k7 C23162 ('0603WAF4701T5E', LCSC footprint R0603, CPL rotation 270.0)
    LCSC   1 1        -> pad     1              COREINK_3V3
    LCSC   2 2        -> pad     2              GND
+R38   C23162    same mapping as R37
+R39   C25803    same mapping as R10
+R40   C22935    same mapping as R21
 
 R5 47R C23182 ('0603WAF470JT5E', LCSC footprint R0603, CPL rotation 0.0)
    LCSC   1 1        -> pad     1              EXT_DATA_FET
@@ -151,7 +167,7 @@ U1 74LVC1G14 C7835 ('SN74LVC1G14DBVR', LCSC footprint SOT-23-5_L3.0-W1.7-P0.95-L
    LCSC   2 A        -> pad     2              P1_DATA
    LCSC   3 GND      -> pad     3              GND
    LCSC   4 Y        -> pad     4              SPLIT_DRV
-   LCSC   5 VCC      -> pad     5              V5
+   LCSC   5 VCC      -> pad     5              VS
 
 U3 TP4056 C16581 ('TP4056', LCSC footprint ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP, CPL rotation 90.0)
    LCSC   1 TEMP     -> pad     1              GND
@@ -185,5 +201,10 @@ U6 XC6206P332MR C5446 ('XC6206P332MR', LCSC footprint SOT-23-3_L2.9-W1.6-P1.90-L
    LCSC   1 GND      -> pad     1              GND
    LCSC   2 Vout     -> pad     2              V3LED
    LCSC   3 Vin      -> pad     3              V5
+
+U7 HE61CN3302MR C5123440 ('HE61CN3302MR', LCSC footprint SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR, CPL rotation 270.0)
+   LCSC   1 VOUT     -> pad     1              BAT_EN
+   LCSC   2 GND      -> pad     2              GND
+   LCSC   3 VIN      -> pad     3              COREINK_BAT
 
 RESULT: every LCSC pad lands on exactly one, distinct KiCad pad

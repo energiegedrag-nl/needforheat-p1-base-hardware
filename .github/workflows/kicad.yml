@@ -2,7 +2,7 @@
 name: KiCad checks
 on:
   push:
-    paths: ["pcb/**", "tools/export_fab.py", ".github/workflows/kicad.yml"]
+    paths: ["pcb/**", "enclosure/*.py", "tools/checks/**", "tools/export_fab.py", ".github/workflows/kicad.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,14 +32,49 @@ jobs:
           echo "== report"; grep -v "^Report includes" drc.rpt
       - name: Fabrication files, PDFs and renders
         run: python3 tools/export_fab.py
+      - name: Netlist and pads for the independent checks
+        run: |
+          mkdir -p check
+          kicad-cli sch export netlist --format kicadsexpr -o check/sch.net $PCB.kicad_sch
+          python3 tools/checks/board_export.py $PCB.kicad_pcb check/pads.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: p1-base-output
           path: |
             *.rpt
+            check
             pcb/*.kicad_pcb
             pcb/jlcpcb
             docs/*.pdf
             docs/images
             enclosure/*.step
+  # connectivity rebuilt from the gerbers alone, and the fit of board, CoreInk and enclosure (made again from kuip.py)
+  independent:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: p1-base-output
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q cadquery gerbonara shapely
+      - run: python enclosure/kuip.py
+      - name: Gerbers against the schematic
+        if: always()
+        run: |
+          unzip -q -d gerber pcb/jlcpcb/GERBER-*.zip
+          python -W ignore tools/checks/check_gerber_netlist.py gerber check/pads.json check/sch.net | tee docs/checks/4-gerber-netlist.txt
+      - name: 3D fit
+        if: always()
+        run: python -W ignore tools/checks/check_3d_fit.py . | tee docs/checks/5-3d-fit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: enclosure-and-checks
+          path: |
+            enclosure/fabrication
+            docs/checks

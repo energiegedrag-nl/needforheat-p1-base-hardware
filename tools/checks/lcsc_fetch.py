@@ -11,7 +11,7 @@ os.makedirs(cache, exist_ok=True)
 api = EasyedaApi()
 res = {}
 for row in csv.DictReader(open(bomf, encoding="utf8")):
-    lc = row["LCSC"]
+    lc = row.get("JLCPCB Part #") or row["LCSC"]
     p = os.path.join(cache, lc + ".json")
     if not os.path.exists(p):
         json.dump(api.get_cad_data_of_component(lcsc_id=lc), open(p, "w"))
