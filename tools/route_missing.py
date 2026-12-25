@@ -12,7 +12,7 @@ import sys
 import numpy as np
 from scipy import ndimage
 
-G, CLR, VIA_R, VIA_D = 0.1, 0.205, 0.3, 0.3
+G, CLR, VIA_R, VIA_D = 0.1, 0.215, 0.3, 0.3
 EDGE = 0.6
 geo = json.load(open(sys.argv[1]))
 X0, Y0 = geo["x0"], geo["y0"]
@@ -94,7 +94,7 @@ for t in list(items):
         if i1 >= i2 or j1 >= j2:
             continue
         s = d1[i1 - w1[0]:i2 - w1[0], j1 - w1[2]:j2 - w1[2]] + d2[i1 - w2[0]:i2 - w2[0], j1 - w2[2]:j2 - w2[2]]
-        if s.min() < CLR - 0.02:
+        if s.min() < 0.195:  # the old board has 0.2
             gone.append(t)
             items.remove(t)
             break
@@ -404,7 +404,24 @@ def prune():
             if dead:
                 g0 = len(touch(t["net"]))
                 items.remove(t)
-                if len(touch(t["net"])) > g0:  # it did carry a connection after all
+                if len(touch(t["net"])) <= g0:
+                    again = True
+                    continue
+                items.append(t)  # it does carry a connection: cut off only the part past the last junction
+                if t["via"]:
+                    continue
+                ends = [(q, o) for q, o in ((t["a"], t["b"]), (t["b"], t["a"])) if not hit(q, [t["layer"]])]
+                q, o = ends[0]
+                n = max(2, int(math.dist(q, o) / 0.05))
+                pts = [[round(q[0] + (o[0] - q[0]) * k / n, 4), round(q[1] + (o[1] - q[1]) * k / n, 4)] for k in range(n + 1)]
+                k = next((k for k in range(1, n) if all(hit(x, [t["layer"]]) for x in pts[k:k + 2])), None)
+                if k is None:
+                    continue
+                c = dict(net=t["net"], via=False, layer=t["layer"], a=pts[k], b=o, w=t["w"])
+                items.remove(t)
+                items.append(c)
+                if len(touch(t["net"])) > g0:
+                    items.remove(c)
                     items.append(t)
                 else:
                     again = True
@@ -470,6 +487,12 @@ def join_gnd():
     for turn in range(40):
         g = sorted(gnd_groups().values(), key=lambda v: -int(v[0].sum()))
         small = [v for v in g[1:] if v[1]]
+        for v in g[1:]:  # stitching vias in an island without pads do nothing
+            if not v[1]:
+                for o in [o for o in items if o["net"] == "GND"]:
+                    W, d = tf(o)
+                    if any((v[0][l][W[0]:W[1], W[2]:W[3]] & (d < -0.02)).any() for l in layers(o, "t")):
+                        items.remove(o)
         print("ground islands with pads:", len(small))
         if not small:
             return True
@@ -501,6 +524,7 @@ for k in range(12):
     rounds = 0
     reroute()
     prune()
+prune()
 left = [n for n in order if len(touch(n)) > 1]
 print("still open:", left)
 keep = {t["id"] for t in items if t.get("old")}
