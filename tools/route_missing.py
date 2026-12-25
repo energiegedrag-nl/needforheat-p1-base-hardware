@@ -148,14 +148,14 @@ def grids(net, w):
         if p["net"] != net or p["npth"]:
             for l in layers(p, "pad"):
                 hard[l][s] |= d < CLR + w / 2
-            vh[s] |= d < CLR + VIA_R
+            vh[s] |= d < (0.64 if p["npth"] else CLR + VIA_R)  # hole to hole 0.5
         else:
             vh[s] |= d < (0.05 if not p["hole"] else 0.55)  # no via in a pad
     for t in items:
         W, d = tf(t)
         s = np.s_[W[0]:W[1], W[2]:W[3]]
         if t["net"] != net:
-            f = 0.5 if t["net"] == "GND" else 1.0
+            f = (0.5 if t.get("old") else 4.0) if t["net"] == "GND" else 1.0
             for l in layers(t, "t"):
                 soft[l][s] += f * (d < CLR + w / 2)
             vs[s] += f * (d < CLR + VIA_R)
@@ -399,7 +399,14 @@ def prune():
             def hit(pt, ls):
                 i, j = int(round((pt[0] - X0) / G)), int(round((pt[1] - Y0) / G))
                 return {l for k, o, (W, d) in others for l in layers(o, k) if l in ls
-                        and W[0] <= i < W[1] and W[2] <= j < W[3] and d[i - W[0], j - W[2]] < 0.02}
+                        and W[0] <= i < W[1] and W[2] <= j < W[3] and d[i - W[0], j - W[2]] < -0.03}
+            if not t["via"] and math.dist(t["a"], t["b"]) < 0.5:  # a short piece on top of other copper
+                g0 = len(touch(t["net"]))
+                items.remove(t)
+                if len(touch(t["net"])) <= g0:
+                    again = True
+                    continue
+                items.append(t)
             dead = len(hit(t["a"], [0, 1])) < 2 if t["via"] else not (hit(t["a"], [t["layer"]]) and hit(t["b"], [t["layer"]]))
             if dead:
                 g0 = len(touch(t["net"]))
@@ -516,7 +523,7 @@ def join_gnd():
 
 
 prune()
-for k in range(12):
+for k in range(40):
     ok = join_gnd()
     if ok is not None:
         break

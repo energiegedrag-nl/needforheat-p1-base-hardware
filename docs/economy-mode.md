@@ -47,7 +47,7 @@ The routed v3.0 board stays the basis: only the tracks that had to change were r
 
 ## Extra parts and cost
 
-11 more parts (4 × 1N5819WS, AO3401A, 2N7002, HE61CN3302MR, 4.7 kΩ, 100 kΩ, 1 MΩ; and AO3400A instead of a 2N7002). All were in stock at JLCPCB on 25 December 2026. Together less than € 0.40 per board. New order lines: AO3400A and 1.2 kΩ (basic parts) and HE61CN3302MR (extended part, one loading fee per order).
+10 more parts (4 × 1N5819WS, AO3401A, 2N7002, HE61CN3302MR, 4.7 kΩ, 100 kΩ, 1 MΩ; and AO3400A instead of a 2N7002). All were in stock at JLCPCB on 25 December 2026. Together less than € 0.40 per board. New order lines: AO3400A and 1.2 kΩ (basic parts) and HE61CN3302MR (extended part, one loading fee per order).
 
 ## Limits
 

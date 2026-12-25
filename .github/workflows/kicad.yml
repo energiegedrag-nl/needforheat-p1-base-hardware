@@ -10,7 +10,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     container:
-      image: kicad/kicad:10.0
+      image: kicad/kicad:10.0-full  # with the 3D models, for the renders
       options: --user root
     env:
       PCB: pcb/needforheat-p1-base-hardware
