@@ -12,16 +12,16 @@ What we saw on 24 December 2026 when the meter gave no 5 V, why it probably happ
 
 Meter: Kaifa, DSMR 5.0, 115 200 Bd. The missing 5 V was imitated with a 4-wire cable: pins 2 to 5 connected, pin 1 (+5 V) and pin 6 (power ground) open. The CoreInk ran on its own LiPo (about 3.9 V). Firmware v2.0.0-rc.14.
 
-| Set-up | Time | 5 V pin | Result |
-|---|---|---:|---|
-| 4 wires, straight on the meter, only the CoreInk | 23:19, 23:30, 23:32 | 0.70–0.77 V | all three read and uploaded |
-| 4 wires, straight on the meter, SmartEVSE in J3 | about 23:50, 23:52 | 0.35 V | the CoreInk read well; the SmartEVSE did not get its data continuously |
-| 6 wires, straight on the meter, SmartEVSE in J3 | from 23:56 | 4.92 V | the CoreInk reads and charges |
+| Set-up | 5 V pin | Result |
+|---|---:|---|
+| 4 wires, straight on the meter, only the CoreInk | 0.70–0.77 V | three readings, all read and uploaded |
+| 4 wires, straight on the meter, SmartEVSE in J3 | 0.35 V | the CoreInk read well; the SmartEVSE did not get its data continuously |
+| 6 wires, straight on the meter, SmartEVSE in J3 | 4.92 V | the CoreInk reads and charges |
 
 Notes:
 
 * Three readings are a good sign, not an endurance test. A real DSMR 2/3 meter (9600 Bd, a telegram every 10 s) has not been tested.
-* The set-up in the second row is derived from the time and the user's report; the firmware does not upload whether a reader is in J3. That the SmartEVSE missed data was seen by the user, not measured.
+* The set-up in the second row is derived from the user's report; the firmware does not upload whether a reader is in J3. That the SmartEVSE missed data was seen by the user, not measured.
 * A 4-wire cable through an active splitter (IUNGO) gave restarts of the CoreInk on battery. That is a different problem, not explained by this document.
 
 ## Why the only reader works
@@ -72,8 +72,8 @@ A test without instruments: put USB on the CoreInk. If the second reader then ge
 | An active splitter with its own supply before the P1-BASE | works now, in principle | extra box and adapter; the combination still has to be tested |
 | USB adapter on the CoreInk | no change to board or firmware (see below) | needs a socket |
 | Keep the CoreInk on without USB | firmware only | on batteries it is empty too soon |
-| Next board: less load on `V5` when only the reader feeds it (R3 much higher at 9600 Bd, LEDs off) | few parts, no battery use | still depends on the reader's output |
-| Next board: feed `V5` from the battery while a reader asks | does not depend on the reader | with R3 = 1 kΩ about 7 mA from the LiPo all day (≈ 175 mAh per day), so only together with a much higher R3 |
+| Next board: an economy mode for the splitter part, fed from the battery | about € 0.30–0.60 per board, readers stay buffered (see below) | new layout; only for 9600 Bd meters |
+| Next board: connect data and request straight through | no energy at all | the readers are no longer separated: a faulty or unpowered second reader can disturb the line |
 
 ### Why a USB adapter should be enough
 
@@ -81,4 +81,45 @@ From the [CoreInk schematic](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resour
 
 After the drops of D11 and the P1-BASE's own diode about 4.4 V is left for the request at the meter: an estimate, above 4.0 V but with less margin than the 4.71 V simulated earlier, which assumed 5.0 V at `5V_OUT`. Not yet tried with a second reader.
 
-**Advice:** measure first. Until then, state that the P1-BASE supports a second reader only on meters that supply 5 V. Whether a hardware change is worth it depends on how many homes have both an old meter without 5 V and a second reader that has to run all the time.
+## What it costs in energy, and what is achievable
+
+Estimate for a reader that asks all day, the CoreInk off between its rounds. Calculated, not measured.
+
+With the present board the splitter part draws about 6 mA at 5 V while a reader asks:
+
+| Part | Current |
+|---|---:|
+| R3 (1 kΩ pull-up): the data line is low when idle, so this flows all the time | ≈ 4.7 mA |
+| Request input of the meter (modelled as 4.7 kΩ) | ≈ 1 mA |
+| LEDs during telegrams, logic, gate resistors | ≈ 0.3 mA |
+
+R3 is low-ohmic for the fast edges of 115 200 Bd. DSMR 2/3 meters send at 9600 Bd (104 µs per bit): 10 kΩ with about 1 nF gives τ ≈ 10 µs, which is enough.
+
+| Design | Energy for the second reader per day | LiPo only | LiPo + BatteryBASE (3 × LADDA) |
+|---|---:|---:|---:|
+| 1. Present circuit, fed from the battery by a 5 V converter (85 %) | 0.85 Wh | 1.5 days | 4 days |
+| 2. As 1, R3 = 10 kΩ, LEDs off | 0.23 Wh | 4–5 days | 11 days |
+| 3. As 2, fed straight from the LiPo, and the reader's request passed on without load | 0.04 Wh | 11 days | 27 days |
+| 4. Data and request connected straight through | 0 | 16 days | 38 days |
+
+Assumptions: LiPo 390 mAh (1.44 Wh); about 2 Wh useful from a set of LADDA cells (from a run of the living room module); 0.09 Wh per day for the CoreInk's own readings and an upload every 3 hours, in every row.
+
+## Sketch of design 3: the economy mode
+
+Not drawn or simulated yet. With 5 V from the meter or the CoreInk nothing changes. Without it:
+
+| Change | Extra parts |
+|---|---|
+| R3 in series with a Schottky diode and connected to the strong supply only (meter or `5V_OUT`), plus 10 kΩ to the splitter's own supply | 1 diode, 1 resistor |
+| The splitter's own supply comes from the strong supply, or from `BAT` while the reader asks (`EXT_REQ`) | 2 diodes, 1 PMOS, 1 NMOS, 2 resistors |
+| Q3 back to back with a second PMOS, and Q5 only active with the strong supply: the reader's request goes to the meter through D7 and nothing leaks into `V5` | 1 PMOS, 1 NMOS, 1–2 resistors |
+| Cut-off when the cell is nearly empty: the CoreInk is off most of the time and cannot guard it | 1 voltage detector, 1 capacitor, 1 resistor |
+
+The LEDs hang on the strong supply, so they stay dark in this mode.
+
+* **Cost:** about 14 parts, € 0.30–0.60 per board. All but the voltage detector are basic parts already on the board; the detector probably adds one extended-part fee per order (€ 1.50–3). The real cost is the new layout and a prototype order: about € 95 for 5 boards at the prices in the [README](../README.md), without shipping and VAT.
+* **Space:** the board is full; expect a partial re-route.
+* **Only for 9600 Bd.** 10 kΩ is too slow for 115 200 Bd (8.7 µs per bit). A DSMR 5 meter with a 4-wire cable therefore cannot test this mode; use a DSMR 2/3 meter or a simulated signal.
+* **The reader's request must be strong enough for the meter** after the drop of D7 (light load in the table above: up to a few hundred ohms).
+
+**Advice:** measure first. Until then, state that the P1-BASE supports a second reader only on meters that supply 5 V. For a home that needs both, use a USB adapter on the CoreInk. Do not make a new board for this alone, but take design 3 along if a next version is made anyway. Whether that is worth it depends on how many homes have both an old meter without 5 V and a second reader that has to run all the time.
