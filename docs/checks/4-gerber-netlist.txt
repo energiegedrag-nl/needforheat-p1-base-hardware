@@ -1,6 +1,6 @@
-gerber primitives F 2220, B 572; copper islands F 131, B 77; plated holes 224
+gerber primitives F 2497, B 684; copper islands F 166, B 102; plated holes 269
 pads not on any copper: none
 pads in board but not in schematic netlist: none
-schematic nets checked: 55; derived copper nets: 55
+schematic nets checked: 61; derived copper nets: 61
 OPENS: none
 SHORTS: none

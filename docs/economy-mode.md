@@ -1,6 +1,6 @@
 # P1-BASE v3.1: economy mode for a second reader <!-- omit in toc -->
 
-Design document, 25 December 2026. **Status: designed, simulated and laid out; final checks of the board running; not built or measured.** Background and tests: [A second reader on a meter without 5 V](second-reader-without-meter-power.md). Everything not mentioned here is as in [design-v3.md](design-v3.md).
+Design document, 25 December 2026. **Status: designed, simulated and laid out; not built or measured.** Background and tests: [A second reader on a meter without 5 V](second-reader-without-meter-power.md). Everything not mentioned here is as in [design-v3.md](design-v3.md).
 
 ## Goal
 
@@ -43,7 +43,13 @@ Script `tools/sim/economy_mode.py`, results in [simulation/economy-mode.md](simu
 
 ## Board
 
-The routed v3.0 board stays the basis: only the tracks that had to change were routed again (`tools/pcb_v31_place.py`, `tools/route_missing.py`, `tools/pcb_v31_finish.py`). Same outline, connectors, peg holes and LEDs, so the enclosure of v3.0 fits. The new parts sit in space that was free: D11, Q12, U7, Q13, R39 and R40 between J3 and J1, D8 left of the meter jack, D9 on the old place of R6, D10 and R38 in the middle. R6 (not fitted) moved to the right edge.
+The routed v3.0 board stays the basis: only the tracks that had to change were routed again (`tools/pcb_v31_place.py`, `tools/route_missing.py`, `tools/pcb_v31_finish.py`). Same outline, connectors, peg holes and LEDs, so the enclosure of v3.0 fits (checked with the 3D models). The new parts sit in space that was free: D11, Q12, U7, Q13, R39 and R40 between J3 and J1, D8 left of the meter jack, D9 on the old place of R6, D10 and R38 in the middle. R6 (not fitted) moved to the right edge.
+
+### Checks
+
+KiCad on GitHub (`.github/workflows/kicad.yml`) checks every push: ERC, DRC with schematic parity, the connections rebuilt from the gerber files alone, and the fit of board, CoreInk and enclosure in 3D. By hand: the pads of every part against the footprint of LCSC, and the highest voltage on every pin against its limit. Reports: [checks/](checks). They found one real mistake: Q13 touched a foot of the lid; it was moved.
+
+A few cosmetic warnings remain (ends of old tracks that go nowhere, one silkscreen distance).
 
 ## Extra parts and cost
 

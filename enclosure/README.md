@@ -26,7 +26,7 @@ Two printed parts:
 How it works (frame: back of the CoreInk, HAT edge up):
 
 * **The outside is exactly the CoreInk outline** (40 × 56 mm, corner radius 3) and there is no skirt: every module's back equals the CoreInk's back, so any BASE that fits a bare CoreInk also fits behind a P1-BASE. The walls (1.6 mm) are inside that outline; the PCB is 36.3 × 52.3 mm.
-* The module stands on four corner blocks on the CoreInk's back; four **LEGO posts** (7 mm, with crush ribs) go into the CoreInk's four LEGO-compatible holes. They are longer than the 6 mm bus pins, so they guide the module before the pins engage and protect the pins in transport. The posts and the 16 bus contacts hold the module; a cable hanging from an RJ12 jack pulls across the posts rather than along them.
+* The module stands on four corner blocks on the CoreInk's back; four **LEGO posts** (7 mm; from v3.1 without crush ribs) go into the CoreInk's four LEGO-compatible holes. They are longer than the 6 mm bus pins, so they guide the module before the pins engage and protect the pins in transport. The posts and the 16 bus contacts hold the module; a cable hanging from an RJ12 jack pulls across the posts rather than along them.
 * The **lid repeats the CoreInk's back**: four LEGO holes at the same positions and a cut-out for the raised bus socket. Each hole is a **LEGO Technic hole** in a corner pillar of the lid: a counterbore at the entry and a snap groove one Technic module (7.8 mm) deep, so a real Technic pin clicks in as on the CoreInk (LEGO standard values, verify on a print). The tray's walls are notched at the corners for these pillars.
 * The PCB rests on the corner blocks, 2.5 mm above the CoreInk, and is keyed by **three pegs**; the top-left corner has none, so the PCB fits one way only.
 * An arrow on the lid's outside points to the meter edge.
@@ -39,5 +39,7 @@ How it works (frame: back of the CoreInk, HAT edge up):
 * **J1 sits 0.3 mm below the lid's surface** (`LID_RAISE`), so with print and soldering tolerances the socket never stands proud and the next module rests on the lid; its 6.0 mm pins then go 5.7 mm into J1, inside Samtec's insertion range (3.68 to 6.35 mm). The lid's cut-out leaves 0.4 mm around J1's body (4.95 x 20.83 mm).
 
 Values to verify on the first print (see `kuip.py`): RJ12 jack height (`JACK_H`), the snap fit (`SNAP_P`, `GROOVE_D`), the LED lens height (`LED_LENS_Z`), the length of the stacking-header pins against `GAP`, and the Technic hole (`TECH_*`) with a real LEGO Technic pin.
+
+**From v3.1, to take the module off:** a slot of 10 x 1.2 x 1.6 mm in the seam with the CoreInk, halfway along both long sides next to the bus pins, for a fingernail or a small screwdriver. The posts have lost their crush ribs: with the ribs, the first modules came off only with a knife. The bus pins hold the module. Lids did not change, so a v3.0 board fits the new tray and a v3.1 board the old one.
 
 Print: MJF PA12 (as ordered for the prototype) or SLA resin need no special orientation. On an FDM printer: PETG, 0.2 mm layers; tray with its top rim on the bed (LEGO posts pointing up) and supports under the corner blocks; lid with its flat side on the bed.

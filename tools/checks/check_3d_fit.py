@@ -98,7 +98,7 @@ for ref, shapes in sorted(board.items()):
 pins_z = min(bbox(s)[2] for s in board["J1"])
 under = min(bbox(s)[2] for ref, sh in board.items() if ref not in ("J1", "PCB") for s in sh)
 lowest = sorted(((round(min(bbox(s)[2] for s in sh), 2), ref) for ref, sh in board.items() if ref not in ("J1", "PCB")))[:4]
-print(f"LEGO posts: core {K.POST_D} mm, crush ribs {K.RIB_D} mm in a {K.LEGO_D} mm hole (interference by design, not counted)")
+print(f"LEGO posts: core {K.POST_D} mm, " + (f"crush ribs {K.RIB_D} mm" if K.RIBS else "no crush ribs") + f" in a {K.LEGO_D} mm hole (interference by design, not counted)")
 print("COLLISIONS:", "\n  ".join([""] + report) if report else "none")
 print("closest approach < 0.5 mm (part, printed part):", sorted(mind) or "none")
 print(f"J1 header pins end at z = {pins_z:.2f} (CoreInk back = 0): engagement {max(0, -pins_z):.1f} mm of the {SOCK_D} mm socket"
