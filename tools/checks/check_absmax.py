@@ -21,6 +21,8 @@ NETV = {
  "CHG_GATE": (0, VM), "CHG_GATE_DRV": (0, VM), "CHG_EN": (0, 3.3), "G25_CHG": (0, 3.3), "CHG_IN": (0, VM),
  "PROG": (0, 1.0), "PROG_HI": (0, 1.0), "CHG_HI": (0, 3.3), "G14_CHGHI": (0, 3.3), "COREINK_BAT": (0, 4.25),
  "LED2_K": (0, V5),
+ # v3.1, economy mode
+ "VS": (0, V5), "R3_TOP": (0, V5), "REQ_SRC": (0, VM), "BAT_GATE": (0, 4.25), "BAT_SW": (0, 4.25), "BAT_EN": (0, VM),
  "V3LED": (0, 3.3), "G21_SDA": (0, 3.3), "G22_SCL": (0, 3.3), "LED_DIM": (0, 3.3), "VLED_G": (0, V5), "VLED": (0, V5),
 }
 # ---- pin limits: (part prefix or value, pad) -> (min, max, note) ----
@@ -31,6 +33,8 @@ def limits(fp, pad, net):
     if v in ("1u", "100n", "22n"): return (-50, 50, "0603 X5R/X7R 50 V")
     if v == "10u": return (-25, 25, "0805 X5R 25 V")
     if v == "2N7002":   return {"1": (-20, 20, "Vgs"), "2": (0, 0.01, "S"), "3": (-0.5, 60, "Vds")}[pad]
+    if v == "AO3400A":  return {"1": (-12, 12, "Vgs"), "2": (0, 0.01, "S"), "3": (-0.5, 30, "Vds")}[pad]
+    if v == "HE61CN3302MR": return {"3": (-0.3, 8, "VDD"), "1": (-0.3, 8, "VOUT, open drain (datasheet gives 8 V for the supply only; 100k in series)"), "2": (0, 0, "GND")}[pad]
     if v == "AO3401A":  return {"1": (-12, 12, "Vgs (rel. S)"), "2": (-30, 30, "S"), "3": (-30, 30, "Vds")}[pad]
     if v in ("74LVC1G14", "74LVC1G17"): return {"2": (-0.5, 6.5, "input"), "4": (-0.5, 6.5, "output"), "5": (-0.5, 6.5, "VCC"), "3": (0, 0, "GND"), "1": (-9, 9, "NC")}[pad]
     if v == "TP4056": return {"4": (-0.3, 8, "VCC"), "8": (-0.3, 8, "CE"), "1": (-0.3, 10, "TEMP"), "2": (-0.3, 10, "PROG"),

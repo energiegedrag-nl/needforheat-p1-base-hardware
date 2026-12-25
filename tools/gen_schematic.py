@@ -35,7 +35,7 @@ PROJECT = "needforheat-p1-base-hardware"
 CUSTOM_LIB = os.path.join(PCB, "p1base.kicad_sym")
 CLI = os.environ.get("KICAD_CLI", os.path.expandvars(r"%LOCALAPPDATA%\Programs\KiCad\10.0\bin\kicad-cli.exe"))
 NS = uuid.UUID("6f1c2b4e-6b0e-4c55-9d7a-1f2e3d4c5b6a")
-POWER_NETS = ("GND", "V5", "VMETER", "V3LED")  # drawn with power symbols (global nets)
+POWER_NETS = ("GND", "V5", "VMETER", "V3LED", "VS")  # drawn with power symbols (global nets)
 
 
 def uid(*k):
@@ -119,9 +119,13 @@ def write_custom_lib():
         right=[("1", "LED0", "open_collector"), ("2", "LED1", "open_collector"), ("3", "LED2", "open_collector"),
                ("4", "LED3", "open_collector")],
         bottom=[("5", "VSS", "power_in")], half_w=7.62)
+    det = _box_symbol(
+        "HE61CN3302MR", "U", "HE61CN3302MR", "Package_TO_SOT_SMD:SOT-23-3",
+        "3.3 V voltage detector, open drain (low when VIN < 3.3 V), 1 uA",
+        left=[("1", "VOUT", "open_collector")], right=[("3", "VIN", "power_in"), ("2", "GND", "power_in")])
     lib = [S("kicad_symbol_lib"), [S("version"), 20231120], [S("generator"), "gen_schematic.py"],
            [S("generator_version"), "1.0"], tp, bus, dim, _power_symbol("V5"), _power_symbol("VMETER"),
-           _power_symbol("V3LED")]
+           _power_symbol("V3LED"), _power_symbol("VS"), det]
     with open(CUSTOM_LIB, "w", encoding="utf8", newline="\n") as f:
         f.write(dump(lib) + "\n")
 
@@ -138,7 +142,7 @@ LED_SIDE = "p1base:LED_LiteOn_LTST-S220_SideView"  # side-looking, at the top bo
 RJ = "p1base:RJ12_EVERCOM_5301-6P6C"  # 11.45 mm high
 TP_FP = "TestPoint:TestPoint_Pad_D1.0mm"
 
-RES_LCSC = {"0R": "C21189", "47R": "C23182", "100R": "C22775", "220R": "C22962", "1k": "C21190", "2k2": "C4190", "4k7": "C23162",
+RES_LCSC = {"0R": "C21189", "47R": "C23182", "100R": "C22775", "220R": "C22962", "1k": "C21190", "1k2": "C22765", "2k2": "C4190", "4k7": "C23162",
             "3k3": "C22978", "10k": "C25804", "15k": "C22809", "20k": "C4184", "47k": "C25819", "68k": "C23231", "100k": "C25803",
             "470k": "C23178", "680k": "C25822", "1M": "C22935"}
 
@@ -154,6 +158,16 @@ def C(ref, val, n1, n2):
 
 def NMOS(ref, g, d, s):
     return dict(ref=ref, lib="Transistor_FET:2N7002", value="2N7002", fp=SOT23, lcsc="C8545", nets={"1": g, "2": s, "3": d})
+
+
+def NMOS_LV(ref, g, d, s):
+    """Low threshold (max. 1.45 V): switches fully on 3 V, so also when the splitter runs on the cell."""
+    return dict(ref=ref, lib="Transistor_FET:AO3400A", value="AO3400A", fp=SOT23, lcsc="C20917", nets={"1": g, "2": s, "3": d})
+
+
+def SCHOTTKY(ref, a, k):
+    return dict(ref=ref, lib="Diode:1N5819WS", value="1N5819WS", fp="Diode_SMD:D_SOD-323", lcsc="C191023",
+                nets={"2": a, "1": k})
 
 
 def PMOS(ref, g, d, s):
@@ -194,10 +208,14 @@ PARTS = [
     # 2. data in, Schmitt trigger, active splitter
     ESD("D3", "P1_DATA_RAW"),
     R("R2", "100R", "P1_DATA_RAW", "P1_DATA"),
-    R("R3", "1k", "P1_DATA", "V5"),
+    # strong pull-up (fast meters) only while there is V5: D9 keeps a dead V5 from holding the line low (v3.1).
+    # R3 || R38 loads the meter's output as the single 1k of v3.0 did
+    R("R3", "1k2", "P1_DATA", "R3_TOP"),
+    SCHOTTKY("D9", "V5", "R3_TOP"),
+    R("R38", "4k7", "P1_DATA", "VS"),
     dict(ref="U1", lib="74xGxx:74LVC1G14", value="74LVC1G14", fp=SOT235, lcsc="C7835",
-         nets={"1": None, "2": "P1_DATA", "3": "GND", "4": "SPLIT_DRV", "5": "V5"}),
-    C("C4", "100n", "V5", "GND"),
+         nets={"1": None, "2": "P1_DATA", "3": "GND", "4": "SPLIT_DRV", "5": "VS"}),
+    C("C4", "100n", "VS", "GND"),
     R("R7", "2k2", "VLED", "LED1_A"),
     LED("LED1", "green", "LED1_A", "SPLIT_DRV"),
     # Schmitt buffer at the CoreInk's 3.3 V, fed from U1's clean 5 V output: drives G13 with U1's thresholds, and
@@ -205,10 +223,20 @@ PARTS = [
     dict(ref="U4", lib="74xGxx:74LVC1G17", value="74LVC1G17", fp=SOT235, lcsc="C22356925",
          nets={"1": None, "2": "SPLIT_DRV", "3": "GND", "4": "G13_RX", "5": "COREINK_3V3"}),
     C("C10", "100n", "COREINK_3V3", "GND"),
-    NMOS("Q2", "SPLIT_DRV", "EXT_DATA_FET", "GND"),
+    NMOS_LV("Q2", "SPLIT_DRV", "EXT_DATA_FET", "GND"),
     R("R5", "47R", "EXT_DATA_FET", "EXT_DATA_OUT"),
     R("R6", "10k", "EXT_DATA_OUT", "V5", dnp=True),
     ESD("D4", "EXT_DATA_OUT"),
+    # economy mode (v3.1): VS, the supply of the splitter, comes from V5, or from the CoreInk's cell while a reader
+    # requests and there is no V5; U7 keeps this off below 3.3 V, because a switched-off CoreInk cannot guard its cell
+    SCHOTTKY("D10", "V5", "VS"),
+    SCHOTTKY("D11", "BAT_SW", "VS"),
+    PMOS("Q12", "BAT_GATE", "BAT_SW", "COREINK_BAT"),
+    R("R40", "1M", "BAT_GATE", "COREINK_BAT"),
+    NMOS("Q13", "BAT_EN", "BAT_GATE", "GND"),
+    R("R39", "100k", "EXT_REQ_RAW", "BAT_EN"),
+    dict(ref="U7", lib="p1base:HE61CN3302MR", value="HE61CN3302MR", fp="Package_TO_SOT_SMD:SOT-23-3", lcsc="C5123440",
+         nets={"1": "BAT_EN", "2": "GND", "3": "COREINK_BAT"}),
     # 3. existing reader
     dict(ref="J3", lib="Connector:6P6C", value="RJ12 existing reader", fp=RJ, lcsc="C3097716",
          nets={"1": "VMETER", "2": "EXT_REQ_RAW", "3": "GND", "4": None, "5": "EXT_DATA_OUT", "6": "GND"}),
@@ -216,7 +244,8 @@ PARTS = [
     ESD("D5", "METER_REQ_RAW"),
     R("R8", "47R", "METER_REQ_RAW", "METER_REQ"),
     R("R9", "100k", "METER_REQ", "GND"),
-    PMOS("Q3", "REQ_GATE", "METER_REQ", "V5"),
+    PMOS("Q3", "REQ_GATE", "METER_REQ", "REQ_SRC"),
+    SCHOTTKY("D8", "V5", "REQ_SRC"),  # the reader's request (D7) cannot leak into a dead V5 through Q3 (v3.1)
     R("R10", "100k", "REQ_GATE", "V5"),
     R("R15", "0R", "REQ_GATE", "GND", dnp=True),
     # LED2 (green, next to J3): on while the reader requests (Q11 gate = EXT_REQ_G) AND U1 drives a data bit
@@ -424,6 +453,8 @@ class Sheet:
             f = [((X, Y - 6.35), "center"), ((X, Y - 4.445), "center")]
         elif lid in ("74xGxx:74LVC1G14", "74xGxx:74LVC1G17"):
             f = [((X + 2.54, Y + 5.715), "left"), ((X + 2.54, Y + 7.62), "left")]
+        elif lid == "p1base:HE61CN3302MR":
+            f = [((X, Y - 5.715), "center"), ((X, Y - 3.81), "center")]
         elif lid == "p1base:PCA9633_8pin":
             f = [((X, Y - 6.35), "center"), ((X + 1.27, Y + 12.065), "left")]
         elif lid == "Regulator_Linear:XC6206PxxxMR":
@@ -603,8 +634,8 @@ def draw(s):
     # 2 ---------------------------------------------------------------------
     s.block("2  P1 data input, Schmitt trigger, active splitter", 157.48, 15.24, 320.04, 119.38, dx=12.7)
     s.place("D3", 170.18, 60.96, rot=270)
-    s.place("R2", 180.34, 55.88, rot=90)
-    s.place("R3", 190.5, 46.99, rot=180)
+    s.place("R2", 177.8, 55.88, rot=90)
+    s.place("R3", 185.42, 46.99, rot=180)
     s.place("U1", 210.82, 55.88)
     s.place("C4", 215.9, 44.45)
     s.place("R7", 228.6, 35.56)
@@ -619,13 +650,19 @@ def draw(s):
     s.label("P1_DATA_RAW", (162.56, 55.88), "l")
     s.wire((170.18, 55.88), "D3.1")
     s.power("GND", "D3.2")
-    s.wire("R2.2", (190.5, 55.88), (193.04, 55.88), "U1.2")
-    s.label("P1_DATA", (190.5, 55.88), "r", 1.0)
-    s.wire("R3.1", (190.5, 55.88))
-    s.power("V5", "R3.2")
+    s.wire("R2.2", (185.42, 55.88), (196.85, 55.88), "U1.2")
+    s.label("P1_DATA", (185.42, 55.88), "r", 1.0)
+    s.wire("R3.1", (185.42, 55.88))
+    s.place("D9", 185.42, 38.1, rot=90, side="left")
+    s.wire("R3.2", "D9.1", first="v")
+    s.label("R3_TOP", "R3.2", "l", 1.0)
+    s.power("V5", "D9.2")
+    s.place("R38", 196.85, 46.99, rot=180)
+    s.wire("R38.1", (196.85, 55.88))
+    s.power("VS", "R38.2")
     s.wire("U1.5", (205.74, 40.64), (205.74, 38.1))
     s.wire((205.74, 40.64), (215.9, 40.64), "C4.1")
-    s.power("V5", (205.74, 38.1))
+    s.power("VS", (205.74, 38.1))
     s.power("GND", "C4.2")
     s.power("GND", "U1.3")
     s.wire("U1.4", (228.6, 55.88), (231.14, 55.88), "Q2.1")
@@ -652,8 +689,38 @@ def draw(s):
     s.label("SPLIT_DRV", "U4.2", "l")
     s.wire("U4.4", (236.22, 88.9))
     s.label("G13_RX", (236.22, 88.9))
-    s.note("U1: Schmitt trigger at V5 with the 1 k pull-up of v2.7 (reads weak meter outputs).", 160.02, 106.68)
-    s.note("Q2 drives the existing reader from V5, so it keeps working when the CoreInk is off. R6 (not fitted):", 160.02, 109.22)
+    # economy mode
+    s.place("Q12", 256.54, 96.52, rot=270)
+    s.place("R40", 250.19, 78.74, rot=270)
+    s.place("Q13", 271.78, 83.82, mirror="y")
+    s.place("R39", 287.02, 83.82, rot=270, side="above")
+    s.place("U7", 289.56, 91.44)
+    s.place("D11", 270.51, 99.06, rot=180)
+    s.place("D10", 283.21, 99.06)
+    s.wire("R40.2", (246.38, 99.06), "Q12.2", first="v")
+    s.wire((241.3, 99.06), (246.38, 99.06))
+    s.label("COREINK_BAT", (241.3, 99.06), "l", 1.0)
+    s.wire("R40.1", (256.54, 78.74), "Q13.3")
+    s.wire((256.54, 78.74), "Q12.1")
+    s.label("BAT_GATE", (256.54, 78.74), "r", 1.0)
+    s.power("GND", "Q13.2")
+    s.wire("Q13.1", (279.4, 83.82), "R39.2")
+    s.wire((279.4, 83.82), (279.4, 91.44), "U7.1")
+    s.label("BAT_EN", (279.4, 83.82), "u", 1.0)
+    s.wire("R39.1", (293.37, 83.82))
+    s.label("EXT_REQ_RAW", (293.37, 83.82), "r", 1.0)
+    s.label("COREINK_BAT", "U7.3", "r", 1.0)
+    s.power("GND", "U7.2")
+    s.wire("Q12.3", "D11.2")
+    s.label("BAT_SW", "Q12.3", "d", 1.0)
+    s.wire("D11.1", (276.86, 99.06), "D10.1")
+    s.power("VS", (276.86, 99.06))
+    s.wire("D10.2", (292.1, 99.06))
+    s.power("V5", (292.1, 99.06))
+    s.note("Economy mode: VS from V5, or from the cell while a reader", 231.14, 69.85)
+    s.note("requests; U7 stops it below 3.3 V (a CoreInk that is off cannot).", 231.14, 72.39)
+    s.note("Pull-up R3 (only with V5): fast meters; R38 is enough for 9600 Bd.", 160.02, 106.68)
+    s.note("Q2 drives the existing reader from VS, so it keeps working when the CoreInk is off. R6 (not fitted):", 160.02, 109.22)
     s.note("pull-up for readers without their own. LED1 (green): blinks with the meter data.", 160.02, 111.76)
     s.note("U4: Schmitt buffer at the CoreInk's 3.3 V fed from SPLIT_DRV; G13 = P1 RX (not inverted). Unpowered when", 160.02, 114.3)
     s.note("the CoreInk is off, so no current flows into the ESP32 (power-off isolation).", 160.02, 116.84)
@@ -730,7 +797,10 @@ def draw(s):
     s.label("METER_REQ", (48.26, 177.8), "r", 1.0)
     s.wire((48.26, 177.8), "R9.1")
     s.power("GND", "R9.2")
-    s.power("V5", "Q3.2")
+    s.place("D8", 60.96, 154.94, rot=90, side="left")
+    s.wire("Q3.2", "D8.1", first="v")
+    s.label("REQ_SRC", "Q3.2", "l", 1.0)
+    s.power("V5", "D8.2")
     s.wire("Q3.1", (73.66, 167.64), (81.28, 167.64), (91.44, 167.64), (109.22, 167.64))
     s.label("REQ_GATE", (81.28, 167.64), "r", 1.0)
     s.wire("R10.1", (73.66, 167.64))
@@ -898,8 +968,8 @@ def draw(s):
     for i in (1, 2, 3):
         s.place(f"H{i}", 22.86 + 22.86 * (i - 1), 276.86)
     s.note("PWR_FLAG: tells ERC that these nets are supplied", 96.52, 269.24)
-    for i, net in enumerate(["GND", "VMETER", "V5", "CHG_IN", "COREINK_3V3"]):
-        x = 96.52 + 17.78 * i
+    for i, net in enumerate(["GND", "VMETER", "V5", "VS", "CHG_IN", "COREINK_3V3"]):
+        x = 86.36 + 17.78 * i
         s.power("PWR_FLAG", (x, 276.86))
         s.wire((x, 276.86), (x + 8.89, 276.86))
         if net in POWER_NETS:
@@ -913,9 +983,10 @@ def draw(s):
     s.note("2.7  2024-06  Windesheim: optocoupler splitter, DIP switches for the data request.", 193.04, 255.27)
     s.note("3.0  2026-11  Active splitter, firmware-managed data request, P1 charging, all parts top side.", 193.04, 257.81)
     s.note("     2026-12  High-ohmic G36/G34 dividers, bleeder on 3V3 (no back-feed into a switched-off CoreInk).", 193.04, 262.89)
-    s.note("Design rationale, calculations and simulations: docs/design-v3.md.", 193.04, 265.43)
+    s.note("Design rationale, calculations and simulations: docs/design-v3.md, docs/economy-mode.md.", 193.04, 267.97)
     s.note("     2026-11  LED dimmer (I2C); one green LED per socket (data from the meter, data to the reader).", 193.04, 260.35)
-    s.note("DNP = not fitted (R6, R15).", 193.04, 267.97)
+    s.note("3.1  2026-12  Economy mode: a second reader keeps working on the cell, without 5 V from the meter.", 193.04, 265.43)
+    s.note("DNP = not fitted (R6, R15).", 193.04, 270.51)
 
 
 # --------------------------------------------------------------------------
@@ -932,7 +1003,7 @@ def build():
     s.junctions()
     sch = [S("kicad_sch"), [S("version"), 20231120], [S("generator"), "eeschema"], [S("generator_version"), "8.0"],
            [S("uuid"), uid("sheet")], [S("paper"), "A3"],
-           [S("title_block"), [S("title"), "NeedForHeat P1-BASE"], [S("date"), "2026-12-03"], [S("rev"), "3.0"],
+           [S("title_block"), [S("title"), "NeedForHeat P1-BASE"], [S("date"), "2026-12-25"], [S("rev"), "3.1"],
             [S("company"), "energiegedrag.nl"],
             [S("comment"), 1, "M5Stack CoreInk extension: P1 smart meter reader with active splitter"],
             [S("comment"), 2, "Licensed under CERN-OHL-P v2"],

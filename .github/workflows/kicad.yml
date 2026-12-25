@@ -1,0 +1,80 @@
+# Electrical (ERC) and design rule check (DRC, with schematic parity) by KiCad, and the fabrication files as a download.
+name: KiCad checks
+on:
+  push:
+    paths: ["pcb/**", "enclosure/*.py", "tools/checks/**", "tools/export_fab.py", ".github/workflows/kicad.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container:
+      image: kicad/kicad:10.0-full  # with the 3D models, for the renders
+      options: --user root
+    env:
+      PCB: pcb/needforheat-p1-base-hardware
+      KICAD_CLI: /usr/bin/kicad-cli
+    steps:
+      - uses: actions/checkout@v4
+      - name: Standard libraries
+        run: |
+          d=$(kicad-cli version | cut -d. -f1).0
+          mkdir -p $HOME/.config/kicad/$d
+          cp /usr/share/kicad/template/*-lib-table $HOME/.config/kicad/$d/
+      - name: ERC
+        run: kicad-cli sch erc --severity-all --exit-code-violations -o erc.rpt $PCB.kicad_sch || { cat erc.rpt; exit 1; }
+      - name: DRC
+        id: drc
+        run: |
+          kicad-cli pcb drc --schematic-parity --severity-all --refill-zones --save-board -o drc.rpt $PCB.kicad_pcb
+          echo "== summary"; grep '^\[' drc.rpt | sort | uniq -c
+          echo "== report"; grep -v "^Report includes" drc.rpt
+      - name: Fabrication files, PDFs and renders
+        run: python3 tools/export_fab.py
+      - name: Netlist and pads for the independent checks
+        run: |
+          mkdir -p check
+          kicad-cli sch export netlist --format kicadsexpr -o check/sch.net $PCB.kicad_sch
+          python3 tools/checks/board_export.py $PCB.kicad_pcb check/pads.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p1-base-output
+          path: |
+            *.rpt
+            check
+            pcb/*.kicad_pcb
+            pcb/jlcpcb
+            docs/*.pdf
+            docs/images
+            enclosure/*.step
+  # connectivity rebuilt from the gerbers alone, and the fit of board, CoreInk and enclosure (made again from kuip.py)
+  independent:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: p1-base-output
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q cadquery gerbonara shapely
+      - run: python enclosure/kuip.py
+      - name: Gerbers against the schematic
+        if: always()
+        run: |
+          unzip -q -d gerber pcb/jlcpcb/GERBER-*.zip
+          python -W ignore tools/checks/check_gerber_netlist.py gerber check/pads.json check/sch.net | tee docs/checks/4-gerber-netlist.txt
+      - name: 3D fit
+        if: always()
+        run: python -W ignore tools/checks/check_3d_fit.py . | tee docs/checks/5-3d-fit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: enclosure-and-checks
+          path: |
+            enclosure/fabrication
+            docs/checks

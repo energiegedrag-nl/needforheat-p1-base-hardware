@@ -2,6 +2,8 @@
 
 This document records the requirements, architecture, calculations and design decisions for version 3.0 of the NeedForHeat P1-BASE: an extension module (BASE) for the back of an [M5Stack CoreInk](https://docs.m5stack.com/en/core/coreink) that reads Dutch smart meters via the [P1 port](https://github.com/energiegedrag-nl/dsmr-info) and passes the P1 signal on to an existing P1 reader.
 
+> **Version 3.1 (December 2026)** adds an economy mode for a second reader on a meter without 5 V: see [economy-mode.md](economy-mode.md). This document describes v3.0; what differs in v3.1 is described there.
+>
 > Status: **design, not yet built or tested.** Every value marked *verify* must be checked on a first prototype.
 
 ## Table of contents <!-- omit in toc -->

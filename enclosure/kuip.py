@@ -53,6 +53,7 @@ CLR = 0.25  # clearance between the walls and the PCB (PCB = CoreInk outline min
 WALL = 1.6
 POST = 6.0  # corner posts under the PCB, square
 POST_D, POST_L = 4.6, 7.0  # LEGO posts: core diameter, length (pins of the bus header stick out 6 mm)
+RIBS = False  # v3.1: bare posts; with the ribs the first modules came off the CoreInk only with a knife
 RIB_D, RIB_W = 4.95, 0.45  # three crush ribs: light friction in the 4.85 mm hole, independent of print accuracy
 PEG_D = 1.8  # in the Ø2.2 PCB holes: the pegs only key the board, the walls locate it
 CORNER = 8.2  # corner pillars of the lid: square from the outline corner, around the LEGO hole (hole axis at 4, 4);
@@ -115,7 +116,7 @@ def lego_post(x, y, z0, length=POST_L):
     tip = (cq.Workplane("XY").workplane(offset=z0 - (length - 0.8)).center(*c).circle(POST_D / 2)
            .workplane(offset=-0.8).circle(POST_D / 2 - 0.6).loft())
     post = core.union(tip)
-    for k in range(3):
+    for k in range(3 if RIBS else 0):
         rib = (cq.Workplane("XY").workplane(offset=z0 - 0.8).center(*c)
                .center((POST_D / 2 - 0.1 + RIB_D / 2) / 2, 0).rect((RIB_D - POST_D) / 2 + 0.1, RIB_W)  # from inside the core to RIB_D / 2
                .extrude(-(length - 2.4)).rotate((c[0], c[1], 0), (c[0], c[1], 1), 120 * k))
@@ -181,6 +182,29 @@ assert CORNER + PILLAR_CLR + 0.5 < PRY_X - PRY_W / 2 and PRY_X + PRY_W / 2 < JAC
 assert all(abs(x - PRY_X) > PRY_W / 2 + LED_HOLE_W / 2 + 0.5 for x, y in LEDS if y > CI_H / 2)
 
 
+# grips to take the module off the CoreInk (v3.1): a slot for a fingernail or a small screwdriver in the seam, in both
+# long walls at the bus pins, where the friction is, so the module comes off straight. Blind: a block behind the wall
+# keeps the tray closed. In the gap under the PCB (GAP), clear of J1's pins (x <= 36.3) and of the corner blocks
+GRIP_W, GRIP_H, GRIP_D = 10.0, 1.2, 1.6  # length along the wall, height above the seam, depth
+GRIP_BACK = 1.0  # material left behind and above the slot
+GRIP_Y = BUS[1]
+assert GRIP_H + GRIP_BACK <= GAP - 0.3 + 1e-6, "grip block touches the PCB"
+assert CI_W - GRIP_D - GRIP_BACK >= BUS[0] + 1.27 + 1.0 + 0.5, "grip block touches J1's solder joints"
+assert GRIP_Y + GRIP_W / 2 + 1.0 < 52 - POST / 2, "grip runs into the corner block"
+
+
+def grips(body):
+    for x in (0.0, CI_W):
+        s = 1 if x == 0 else -1
+        d = GRIP_D + GRIP_BACK
+        block = (cq.Workplane("XY").center(*P(x + s * (0.5 + d) / 2, GRIP_Y)).rect(d - 0.5, GRIP_W + 2 * GRIP_BACK)
+                 .extrude(GRIP_H + GRIP_BACK))
+        slot = (cq.Workplane("XY").workplane(offset=-0.1).center(*P(x + s * (GRIP_D - 1) / 2, GRIP_Y))
+                .rect(GRIP_D + 1, GRIP_W).extrude(GRIP_H + 0.1))
+        body = body.union(block).cut(slot)
+    return body
+
+
 def kuip():
     body = slab(CI_W, CI_H, CI_R, 0.0, Z_TOP).cut(slab(CI_W, CI_H, CI_R, -1, Z_TOP + 1, -WALL))
     # corner blocks between CoreInk and PCB, joined to the walls; LEGO posts underneath; pegs that key the PCB
@@ -224,7 +248,7 @@ def kuip():
     # and the J3 opening (the opening itself is closed by the lid's tongue)
     body = body.cut(cq.Workplane("XY").workplane(offset=Z_TOP - PRY_D).center(*P(PRY_X, CI_H - WALL / 2))
                     .rect(PRY_W, WALL + 1.0).extrude(PRY_D + 0.2))
-    return body
+    return grips(body)
 
 
 def technic_hole(x, y):
